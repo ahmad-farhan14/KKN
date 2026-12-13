@@ -18,7 +18,7 @@ import { useAuth } from '../../services/authContext';
 import { useTelemetry } from '../../services/telemetryContext';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Beranda', icon: Cuboid },
+  { to: '/', label: 'Beranda 3D', icon: Cuboid },
   { to: '/dashboard', label: 'Dashboard 2D', icon: LayoutDashboard },
   { to: '/petugas', label: 'Input Petugas', icon: ClipboardEdit }
 ];

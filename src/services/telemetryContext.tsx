@@ -76,7 +76,6 @@ export const TelemetryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   useEffect(() => {
     if (!isRunning) return;
     const timer = window.setInterval(() => {
-      if (document.hidden) return; // do not burn CPU/battery in background tabs
       setDevices((prev) => prev.map(stepDeviceTelemetry));
       setLastUpdated(new Date());
     }, 2500);
