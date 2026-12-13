@@ -1,12 +1,24 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './services/authContext';
 import { TelemetryProvider } from './services/telemetryContext';
 import { Navbar } from './components/layout/Navbar';
 import { DashboardPage } from './pages/DashboardPage';
-import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { PetugasPage } from './pages/PetugasPage';
+
+// Code-split the Three.js 3D homepage so /dashboard, /login, and /petugas load ZERO WebGL bundle!
+const HomePage = lazy(() =>
+  import('./pages/HomePage').then((mod) => ({ default: mod.HomePage }))
+);
+
+const PageFallback: React.FC = () => (
+  <div className="architectural-canvas flex min-h-screen items-center justify-center pt-20">
+    <div className="rounded-2xl border border-white/80 bg-white/80 px-5 py-3 font-mono text-xs text-ink-muted shadow-sm backdrop-blur-md">
+      Memuat tampilan 3D arsitektural...
+    </div>
+  </div>
+);
 
 export const App: React.FC = () => {
   return (
@@ -17,7 +29,11 @@ export const App: React.FC = () => {
           <Routes>
             <Route
               path="/"
-              element={<HomePage />}
+              element={
+                <Suspense fallback={<PageFallback />}>
+                  <HomePage />
+                </Suspense>
+              }
             />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/login" element={<LoginPage />} />

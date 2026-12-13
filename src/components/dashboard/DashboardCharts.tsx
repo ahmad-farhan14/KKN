@@ -15,7 +15,7 @@ const BAR_COLOR: Record<CapacityStatus, string> = {
   kosong: '#94A3B8'
 };
 
-const CapacityComparisonChartBase: React.FC<ComparisonChartProps> = ({
+export const CapacityComparisonChart: React.FC<ComparisonChartProps> = ({
   devices,
   selectedCode,
   onSelectDevice
@@ -125,7 +125,7 @@ interface TrendChartProps {
   device: OrganicDeviceTelemetry;
 }
 
-const DeviceTrendChartBase: React.FC<TrendChartProps> = ({ device }) => {
+export const DeviceTrendChart: React.FC<TrendChartProps> = ({ device }) => {
   const [focusedIdx, setFocusedIdx] = useState<number>(device.history.length - 1);
   const pts = device.history;
   const activeIdx = Math.min(focusedIdx, Math.max(0, pts.length - 1));
@@ -332,6 +332,3 @@ const DeviceTrendChartBase: React.FC<TrendChartProps> = ({ device }) => {
     </section>
   );
 };
-
-export const CapacityComparisonChart = React.memo(CapacityComparisonChartBase);
-export const DeviceTrendChart = React.memo(DeviceTrendChartBase);
