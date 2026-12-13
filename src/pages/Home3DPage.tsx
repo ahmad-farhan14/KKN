@@ -55,7 +55,9 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
   const [clockText, setClockText] = useState<string>(() => formatClockWib(new Date()));
 
   useEffect(() => {
-    const id = window.setInterval(() => setClockText(formatClockWib(new Date())), 1000);
+    const id = window.setInterval(() => {
+      if (!document.hidden) setClockText(formatClockWib(new Date()));
+    }, 1000);
     return () => window.clearInterval(id);
   }, []);
 

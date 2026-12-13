@@ -9,6 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
     "@react-three/drei": "^9.121.4",
     "@react-three/fiber": "^8.17.10",
     "lucide-react": "^0.475.0",

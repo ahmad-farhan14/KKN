@@ -5,6 +5,7 @@ import { useTelemetry } from '../services/telemetryContext';
 import { CAPACITY_STATUS_LABELS } from '../types/telemetry';
 import type { CapacityStatus } from '../types/telemetry';
 import { BlueprintDecor } from '../components/layout/BlueprintDecor';
+import { BannerImage } from '../components/layout/BannerImage';
 
 // The Three.js bundle is only downloaded after the user explicitly presses "Tampilkan 3D".
 const Home3DPage = lazy(() =>
@@ -108,12 +109,9 @@ export const HomePage: React.FC = () => {
 
           <div className="bracket-box rounded-2xl bg-white/90 p-3 shadow-sm">
             <div className="bracket-inner">
-              <img
-                src="/images/komposter-isometric.jpg"
+              <BannerImage
+                priority
                 alt="Ilustrasi isometrik bak komposter 6 bilik"
-                width={1376}
-                height={768}
-                decoding="async"
                 className="h-auto w-full rounded-xl object-cover"
               />
             </div>

@@ -1,13 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUpDown,
   Box,
   CheckCircle2,
   ClipboardEdit,
-  Clock,
-  Cpu,
   Download,
   Home,
   Lock,
@@ -15,69 +14,85 @@ import {
   Play,
   Scale,
   Search,
-  UserCheck,
   Wifi
 } from 'lucide-react';
 import { useAuth } from '../services/authContext';
 import { useTelemetry } from '../services/telemetryContext';
-import {
-  CAPACITY_STATUS_LABELS,
-  INPUT_SOURCE_LABELS,
-  SOURCE_LABELS,
-  type CapacityStatus,
-  type DeviceSourceType
-} from '../types/telemetry';
-import { CapacityGauge } from '../components/dashboard/CapacityGauge';
+import type { CapacityStatus, DeviceSourceType } from '../types/telemetry';
+import { DeviceCard } from '../components/dashboard/DeviceCard';
+import { RelativeTime } from '../components/dashboard/RelativeTime';
+import { useNow } from '../hooks/useNow';
+import { formatTimeWib, isDeviceStale } from '../utils/deviceFormat';
+import { BannerImage } from '../components/layout/BannerImage';
 import { CapacityComparisonChart, DeviceTrendChart } from '../components/dashboard/DashboardCharts';
 
 type SourceFilter = 'all' | DeviceSourceType;
-type StatusFilter = 'all' | CapacityStatus;
+type StatusFilter = 'all' | CapacityStatus | 'perhatian' | 'offline';
+type SortKey = 'default' | 'penuh' | 'berat' | 'terbaru';
 
-function formatTimeWib(iso: string): string {
-  return new Date(iso).toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  });
+const SOURCE_VALUES: readonly SourceFilter[] = ['all', 'tempat_penampungan', 'lingkungan_warga'];
+const STATUS_VALUES: readonly StatusFilter[] = [
+  'all',
+  'perhatian',
+  'tersedia',
+  'hampir_penuh',
+  'penuh',
+  'kosong',
+  'offline'
+];
+const SORT_OPTIONS: ReadonlyArray<{ id: SortKey; label: string }> = [
+  { id: 'default', label: 'Urutan bilik' },
+  { id: 'penuh', label: 'Paling penuh' },
+  { id: 'berat', label: 'Paling berat' },
+  { id: 'terbaru', label: 'Terbaru diperbarui' }
+];
+const SORT_VALUES: readonly SortKey[] = SORT_OPTIONS.map((o) => o.id);
+
+/** Reads an allowed value from the URL, falling back when it is missing or invalid. */
+function pick<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
+  return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
-/** A device that has not reported for this long is flagged as stale/offline. */
-const STALE_AFTER_SEC = 120;
-
-function formatRelativeSeconds(iso: string, nowMs: number): string {
-  const diffSec = Math.max(0, Math.round((nowMs - new Date(iso).getTime()) / 1000));
-  if (diffSec < 3) return 'Baru saja';
-  if (diffSec < 60) return `${diffSec} dtk lalu`;
-  const mins = Math.floor(diffSec / 60);
-  return `${mins} mnt lalu`;
-}
-
-function getStatusBadgeClasses(status: CapacityStatus): string {
-  if (status === 'tersedia') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
-  if (status === 'hampir_penuh') return 'border-amber-200 bg-amber-50 text-amber-800';
-  if (status === 'penuh') return 'border-red-200 bg-red-50 text-red-800';
-  return 'border-slate-200 bg-slate-100 text-slate-700';
-}
+type FilterPatch = Partial<{ sumber: SourceFilter; status: StatusFilter; q: string; urut: SortKey }>;
+const FILTER_DEFAULTS: Record<keyof FilterPatch, string> = {
+  sumber: 'all',
+  status: 'all',
+  q: '',
+  urut: 'default'
+};
 
 export const DashboardPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const { devices, penampunganBays, wargaPoints, isRunning, lastUpdated, toggleRunning } =
     useTelemetry();
 
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCode, setSelectedCode] = useState<string>('TMP-BILIK-02');
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  // Developer-only extras (job codes, raw extra_data, Elektro JSON) appear with /dashboard?dev=1
-  const [searchParams] = useSearchParams();
-  const isDev = searchParams.has('dev');
+  // Filters live in the URL (?sumber=&status=&q=&urut=) so a filtered view can be shared.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sourceFilter = pick(searchParams.get('sumber'), SOURCE_VALUES, 'all');
+  const statusFilter = pick(searchParams.get('status'), STATUS_VALUES, 'all');
+  const sortKey = pick(searchParams.get('urut'), SORT_VALUES, 'default');
+  const searchQuery = searchParams.get('q') ?? '';
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
+  const updateFilters = useCallback(
+    (patch: FilterPatch) => {
+      const next = new URLSearchParams(searchParams);
+      (Object.keys(patch) as Array<keyof FilterPatch>).forEach((key) => {
+        const value = patch[key] ?? '';
+        if (value === FILTER_DEFAULTS[key]) next.delete(key);
+        else next.set(key, value);
+      });
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
+  const resetFilters = () => updateFilters({ sumber: 'all', status: 'all', q: '', urut: 'default' });
+  const hasActiveFilters =
+    sourceFilter !== 'all' || statusFilter !== 'all' || searchQuery.trim() !== '' || sortKey !== 'default';
+  const [selectedCode, setSelectedCode] = useState<string>('TMP-BILIK-02');
+  // Coarse clock (10 s) only for the "offline / stale" filter; per-card clocks live in their own components.
+  const nowCoarse = useNow(10000);
+  // Developer-only extras (job codes) appear with /dashboard?dev=1
+  const isDev = searchParams.has('dev');
 
   // Aggregate KPI statistics across all 9 monitored organic points
   const stats = useMemo(() => {
@@ -115,11 +130,22 @@ export const DashboardPage: React.FC = () => {
     };
   }, [devices, penampunganBays, wargaPoints]);
 
+  const staleCount = useMemo(
+    () => devices.filter((d) => isDeviceStale(d, nowCoarse)).length,
+    [devices, nowCoarse]
+  );
+
   const filteredDevices = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return devices.filter((d) => {
+    const result = devices.filter((d) => {
       if (sourceFilter !== 'all' && d.source_type !== sourceFilter) return false;
-      if (statusFilter !== 'all' && d.capacity_status !== statusFilter) return false;
+      if (statusFilter === 'perhatian') {
+        if (d.capacity_status !== 'hampir_penuh' && d.capacity_status !== 'penuh') return false;
+      } else if (statusFilter === 'offline') {
+        if (!isDeviceStale(d, nowCoarse)) return false;
+      } else if (statusFilter !== 'all' && d.capacity_status !== statusFilter) {
+        return false;
+      }
       if (
         q &&
         !d.name.toLowerCase().includes(q) &&
@@ -130,7 +156,16 @@ export const DashboardPage: React.FC = () => {
       }
       return true;
     });
-  }, [devices, sourceFilter, statusFilter, searchQuery]);
+
+    if (sortKey === 'penuh') result.sort((x, y) => y.capacity_percent - x.capacity_percent);
+    else if (sortKey === 'berat') result.sort((x, y) => y.weight_kg - x.weight_kg);
+    else if (sortKey === 'terbaru') {
+      result.sort((x, y) => new Date(y.recorded_at).getTime() - new Date(x.recorded_at).getTime());
+    }
+    return result;
+  }, [devices, sourceFilter, statusFilter, searchQuery, sortKey, nowCoarse]);
+
+  const handleSelectDevice = useCallback((code: string) => setSelectedCode(code), []);
 
   const selectedDevice = useMemo(
     () => devices.find((d) => d.device_code === selectedCode) ?? devices[0],
@@ -190,8 +225,7 @@ export const DashboardPage: React.FC = () => {
         >
           {/* Isometric 6-chamber composter diorama image (lightweight static asset) */}
           <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[52%] lg:block">
-            <img
-              src="/images/komposter-isometric.jpg"
+            <BannerImage
               alt="Ilustrasi isometrik bak komposter organik 6 bilik"
               className="h-full w-full object-cover object-center opacity-95"
             />
@@ -227,8 +261,7 @@ export const DashboardPage: React.FC = () => {
 
               {/* Mobile preview of the isometric banner */}
               <div className="mt-4 overflow-hidden rounded-2xl border border-white/80 bg-[#E6EFE6] lg:hidden">
-                <img
-                  src="/images/komposter-isometric.jpg"
+                <BannerImage
                   alt="Ilustrasi isometrik bak komposter organik 6 bilik"
                   className="h-44 w-full object-cover object-center sm:h-52"
                 />
@@ -309,7 +342,7 @@ export const DashboardPage: React.FC = () => {
                       {formatTimeWib(lastUpdated.toISOString())}
                     </p>
                     <p className="font-mono text-[10px] text-forest">
-                      {formatRelativeSeconds(lastUpdated.toISOString(), nowMs)}
+                      <RelativeTime iso={lastUpdated.toISOString()} />
                     </p>
                   </div>
                 </div>
@@ -344,8 +377,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setSourceFilter('tempat_penampungan');
-              setStatusFilter('all');
+              updateFilters({ sumber: 'tempat_penampungan', status: 'all' });
             }}
             className="flex cursor-pointer items-center justify-between rounded-2xl border border-blueprint bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-forest/50"
           >
@@ -369,8 +401,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setSourceFilter('lingkungan_warga');
-              setStatusFilter('all');
+              updateFilters({ sumber: 'lingkungan_warga', status: 'all' });
             }}
             className="flex cursor-pointer items-center justify-between rounded-2xl border border-blueprint bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-600/50"
           >
@@ -394,8 +425,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setSourceFilter('all');
-              setStatusFilter('tersedia');
+              updateFilters({ sumber: 'all', status: 'tersedia' });
             }}
             className="flex cursor-pointer items-center justify-between rounded-2xl border border-blueprint bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-600/50"
           >
@@ -419,8 +449,7 @@ export const DashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setSourceFilter('all');
-              setStatusFilter(statusFilter === 'penuh' ? 'hampir_penuh' : 'penuh');
+              updateFilters({ sumber: 'all', status: 'perhatian' });
             }}
             className="flex cursor-pointer items-center justify-between rounded-2xl border border-blueprint bg-white p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-600/50"
           >
@@ -469,7 +498,7 @@ export const DashboardPage: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setSourceFilter(tab.id)}
+                  onClick={() => updateFilters({ sumber: tab.id })}
                   className={`min-h-[40px] cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold transition-all ${
                     active
                       ? 'bg-forest text-white shadow-sm'
@@ -488,10 +517,12 @@ export const DashboardPage: React.FC = () => {
               {(
                 [
                   { id: 'all', label: 'Semua' },
+                  { id: 'perhatian', label: `Perlu Perhatian (${stats.attentionCount})` },
                   { id: 'tersedia', label: 'Tersedia' },
                   { id: 'hampir_penuh', label: 'Hampir Penuh' },
                   { id: 'penuh', label: 'Penuh' },
-                  { id: 'kosong', label: 'Kosong' }
+                  { id: 'kosong', label: 'Kosong' },
+                  { id: 'offline', label: `Offline / Lama (${staleCount})` }
                 ] as const
               ).map((st) => {
                 const active = statusFilter === st.id;
@@ -499,7 +530,7 @@ export const DashboardPage: React.FC = () => {
                   <button
                     key={st.id}
                     type="button"
-                    onClick={() => setStatusFilter(st.id)}
+                    onClick={() => updateFilters({ status: st.id })}
                     className={`min-h-[36px] cursor-pointer rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors ${
                       active
                         ? 'border-forest bg-forest-mist font-semibold text-forest'
@@ -518,10 +549,26 @@ export const DashboardPage: React.FC = () => {
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => updateFilters({ q: e.target.value })}
                 placeholder="Cari bilik atau RT..."
                 className="min-h-[40px] w-full rounded-xl border border-blueprint bg-canvas pl-9 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:border-forest focus:bg-white sm:w-52"
               />
+            </label>
+
+            <label className="relative flex items-center">
+              <span className="sr-only">Urutkan titik monitoring</span>
+              <ArrowUpDown className="pointer-events-none absolute left-3 h-4 w-4 text-ink-subtle" />
+              <select
+                value={sortKey}
+                onChange={(e) => updateFilters({ urut: e.target.value as SortKey })}
+                className="min-h-[40px] w-full cursor-pointer appearance-none rounded-xl border border-blueprint bg-canvas pl-9 pr-3 text-xs text-ink focus:border-forest focus:bg-white sm:w-44"
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
         </section>
@@ -530,6 +577,21 @@ export const DashboardPage: React.FC = () => {
         {/* 4. MONITORING CARDS GRID (Solid White + Style #3 Gauge!)        */}
         {/* =============================================================== */}
         <section aria-label="Daftar titik monitoring organik">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 font-mono text-[11px] text-ink-muted">
+            <span aria-live="polite">
+              Menampilkan <strong className="text-ink">{filteredDevices.length}</strong> dari{' '}
+              {devices.length} titik
+            </span>
+            {hasActiveFilters && filteredDevices.length > 0 && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="cursor-pointer rounded-lg border border-blueprint bg-white px-2.5 py-1 text-forest transition-colors hover:border-forest/50 hover:bg-forest-mist"
+              >
+                Atur ulang filter
+              </button>
+            )}
+          </div>
           {filteredDevices.length === 0 ? (
             <div className="rounded-2xl border border-blueprint bg-white p-10 text-center">
               <p className="text-sm font-medium text-ink">
@@ -537,176 +599,22 @@ export const DashboardPage: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  setSourceFilter('all');
-                  setStatusFilter('all');
-                  setSearchQuery('');
-                }}
+                onClick={resetFilters}
                 className="mt-3 min-h-[40px] cursor-pointer rounded-xl bg-forest px-4 py-2 text-xs font-medium text-white hover:bg-forest-dark"
               >
-                Tampilkan Semua Sumber
+                Atur Ulang Filter
               </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filteredDevices.map((d) => {
-                const isSelected = d.device_code === selectedDevice.device_code;
-                const isPenampungan = d.source_type === 'tempat_penampungan';
-                return (
-                  <article
-                    key={d.device_code}
-                    onClick={() => setSelectedCode(d.device_code)}
-                    className={`flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 ${
-                      isSelected
-                        ? 'border-forest ring-2 ring-forest/20'
-                        : 'border-blueprint hover:border-forest/45'
-                    }`}
-                  >
-                    {/* Header: Source Badge + Code + Status */}
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider ${
-                            isPenampungan
-                              ? 'bg-forest-mist text-forest'
-                              : 'bg-sky-50 text-sky-800'
-                          }`}
-                        >
-                          {isPenampungan ? (
-                            <Box className="h-3 w-3" />
-                          ) : (
-                            <Home className="h-3 w-3" />
-                          )}
-                          {SOURCE_LABELS[d.source_type]}
-                        </span>
-
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${getStatusBadgeClasses(
-                            d.capacity_status
-                          )}`}
-                        >
-                          {d.capacity_status === 'penuh' || d.capacity_status === 'hampir_penuh' ? (
-                            <AlertTriangle className="h-3 w-3" />
-                          ) : (
-                            <CheckCircle2 className="h-3 w-3" />
-                          )}
-                          {CAPACITY_STATUS_LABELS[d.capacity_status]}
-                        </span>
-                      </div>
-
-                      <div className="mt-3 flex items-baseline justify-between gap-2">
-                        <h3 className="font-serif text-xl font-semibold text-ink">{d.name}</h3>
-                        <span className="font-mono text-[11px] text-ink-subtle">
-                          {d.device_code}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-ink-muted">{d.location_detail}</p>
-                    </div>
-
-                    {/* Body: Semi-Circular Height/Capacity Gauge + Weight Metric */}
-                    <div className="my-4 grid grid-cols-12 items-center gap-3 rounded-xl border border-blueprint/70 bg-canvas/70 p-3.5">
-                      <div className="col-span-6 flex flex-col items-center border-r border-blueprint/70 pr-2">
-                        <CapacityGauge
-                          percent={d.capacity_percent}
-                          heightCm={d.height_cm}
-                          maxHeightCm={d.max_height_cm}
-                          status={d.capacity_status}
-                          compact
-                        />
-                        <span className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                          KETINGGIAN ISI
-                        </span>
-                      </div>
-
-                      <div className="col-span-6 pl-1">
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                          BERAT ORGANIK
-                        </span>
-                        <p className="mt-1 font-serif text-3xl font-semibold tabular-nums text-ink">
-                          {d.weight_kg.toFixed(1)}
-                          <span className="ml-1 font-mono text-xs font-normal text-ink-muted">
-                            kg
-                          </span>
-                        </p>
-                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                          <div
-                            style={{
-                              width: `${Math.min(100, (d.weight_kg / d.max_weight_kg) * 100)}%`
-                            }}
-                            className="h-full rounded-full bg-forest transition-all duration-500"
-                          />
-                        </div>
-                        <p className="mt-1 font-mono text-[10px] tabular-nums text-ink-muted">
-                          Acuan maks. {d.max_weight_kg} kg
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Footer: Friendly Status Note + Input Source + Last Updated Timestamp */}
-                    <div className="space-y-2 border-t border-blueprint/70 pt-3">
-                      <p className="text-xs leading-relaxed text-ink-muted">{d.status_note}</p>
-
-                      {d.input_source === 'manual' && d.last_notes && (
-                        <p className="rounded-lg border border-forest/15 bg-ivory/80 px-2.5 py-1.5 text-[11px] leading-relaxed text-ink-muted">
-                          Catatan petugas: “{d.last_notes}”
-                        </p>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] font-medium ${
-                            d.input_source === 'manual'
-                              ? 'bg-forest-mist text-forest'
-                              : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {d.input_source === 'manual' ? (
-                            <UserCheck className="h-3 w-3" />
-                          ) : (
-                            <Cpu className="h-3 w-3" />
-                          )}
-                          <span>
-                            {INPUT_SOURCE_LABELS[d.input_source]}
-                            {d.input_source === 'manual' && d.last_recorded_by
-                              ? ` · ${d.last_recorded_by}`
-                              : ''}
-                          </span>
-                        </span>
-
-                        {isPenampungan && (
-                          <span className="font-mono text-[10px] text-ink-subtle">
-                            {d.extra_data.compost_temp.toFixed(1)}°C ·{' '}
-                            {d.extra_data.moisture.toFixed(0)}%
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1 font-mono text-[10px] text-ink-muted">
-                        {(() => {
-                          const ageSec = (nowMs - new Date(d.recorded_at).getTime()) / 1000;
-                          const stale = !d.online || ageSec > STALE_AFTER_SEC;
-                          return stale ? (
-                            <span className="flex items-center gap-1 font-semibold tabular-nums text-red-700">
-                              <AlertTriangle className="h-3 w-3" />
-                              {d.online ? 'Data lama' : 'Perangkat offline'} · terakhir{' '}
-                              {formatRelativeSeconds(d.recorded_at, nowMs)}
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 tabular-nums">
-                              <Clock className="h-3 w-3 text-forest" />
-                              Diperbarui {formatRelativeSeconds(d.recorded_at, nowMs)} ·{' '}
-                              {formatTimeWib(d.recorded_at)} WIB
-                            </span>
-                          );
-                        })()}
-                        <span className="font-semibold text-forest">
-                          {isSelected ? 'Grafik Aktif' : 'Lihat Tren →'}
-                        </span>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {filteredDevices.map((d) => (
+                <DeviceCard
+                  key={d.device_code}
+                  device={d}
+                  isSelected={d.device_code === selectedDevice.device_code}
+                  onSelect={handleSelectDevice}
+                />
+              ))}
             </div>
           )}
         </section>
