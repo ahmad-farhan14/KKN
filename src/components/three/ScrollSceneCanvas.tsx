@@ -5,6 +5,8 @@ import { ContactShadows, PerformanceMonitor } from '@react-three/drei';
 import type { OrganicDeviceTelemetry } from '../../types/telemetry';
 import { ComposterBayMesh } from './ComposterBayMesh';
 import { sampleMotion } from './motionConfig';
+import { FpsWatchdog } from './FpsWatchdog';
+import { LOW_FPS_THRESHOLD } from '../../config/performance';
 
 interface ScrollSceneCanvasProps {
   bay: OrganicDeviceTelemetry;
@@ -15,6 +17,8 @@ interface ScrollSceneCanvasProps {
   xrayEnabled: boolean;
   activePin: string | null;
   onSelectPin: (pinId: string | null) => void;
+  /** When set, sustained low FPS is reported through this callback (used on phones). */
+  onLowFps?: (fps: number) => void;
 }
 
 interface SceneRigProps extends ScrollSceneCanvasProps {
@@ -170,6 +174,7 @@ const SceneRig: React.FC<SceneRigProps> = ({
 };
 
 export const ScrollSceneCanvas: React.FC<ScrollSceneCanvasProps> = (props) => {
+  const { onLowFps, ...sceneProps } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const dragYawRef = useRef(0);
   const dragPitchRef = useRef(0);
@@ -262,8 +267,9 @@ export const ScrollSceneCanvas: React.FC<ScrollSceneCanvasProps> = (props) => {
         }}
       >
         {isMobile && <PerformanceMonitor onDecline={() => setDegraded(true)} />}
+        {onLowFps && <FpsWatchdog threshold={LOW_FPS_THRESHOLD} onLowFps={onLowFps} />}
         <SceneRig
-          {...props}
+          {...sceneProps}
           dragYawRef={dragYawRef}
           dragPitchRef={dragPitchRef}
           isMobilePerf={isMobilePerf}

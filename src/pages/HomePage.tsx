@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -17,7 +17,17 @@ import {
 import { useTelemetry } from '../services/telemetryContext';
 import { CAPACITY_STATUS_LABELS, SCENARIO_PRESETS } from '../types/telemetry';
 import type { CapacityStatus } from '../types/telemetry';
-import { ScrollSceneCanvas } from '../components/three/ScrollSceneCanvas';
+import { LowFpsAlert } from '../components/layout/LowFpsAlert';
+import { MOBILE_3D_STRATEGY, MOBILE_QUERY } from '../config/performance';
+
+// Three.js is only downloaded when the 3D scene is actually shown (never in Mode Ringan).
+const ScrollSceneCanvas = lazy(() =>
+  import('../components/three/ScrollSceneCanvas').then((mod) => ({ default: mod.ScrollSceneCanvas }))
+);
+
+function isMobileViewport(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches;
+}
 import { SCROLL_STAGES, sampleMotion } from '../components/three/motionConfig';
 import { BlueprintDecor } from '../components/layout/BlueprintDecor';
 
@@ -48,20 +58,31 @@ export const HomePage: React.FC = () => {
   const [showSketchEdges, setShowSketchEdges] = useState<boolean>(true);
   const [xrayEnabled, setXrayEnabled] = useState<boolean>(true);
   const [activePin, setActivePin] = useState<string | null>(null);
-  const [mobileLightMode, setMobileLightMode] = useState<boolean>(false);
-  const [isSmallScreen, setIsSmallScreen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023px)').matches : false
+  // 'light-first': phones start in Mode Ringan right away. 'fps-alert': phones start in 3D.
+  const [mobileLightMode, setMobileLightMode] = useState<boolean>(
+    () => MOBILE_3D_STRATEGY === 'light-first' && isMobileViewport()
   );
+  const [isSmallScreen, setIsSmallScreen] = useState<boolean>(isMobileViewport);
+  const [lowFps, setLowFps] = useState<number | null>(null);
+  const lowFpsAskedRef = useRef<boolean>(false); // ask at most once per visit
   const [clockText, setClockText] = useState<string>(() => formatClockWib(new Date()));
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 1023px)');
+    const mq = window.matchMedia(MOBILE_QUERY);
     const onChange = (e: MediaQueryListEvent) => setIsSmallScreen(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
   const useLight2D = isSmallScreen && mobileLightMode;
+
+  // fps-alert strategy: only watch the frame rate on phones, only while 3D is showing, only once.
+  const watchFps = MOBILE_3D_STRATEGY === 'fps-alert' && isSmallScreen && !useLight2D;
+  const handleLowFps = useCallback((fps: number) => {
+    if (lowFpsAskedRef.current) return;
+    lowFpsAskedRef.current = true;
+    setLowFps(fps);
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setClockText(formatClockWib(new Date())), 1000);
@@ -141,16 +162,27 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <ScrollSceneCanvas
-                bay={selectedBay}
-                scrollProgressRef={scrollProgressRef}
-                pinsOpacity={sampled.pinsOpacity}
-                dimsOpacity={sampled.dimsOpacity}
-                showSketchEdges={showSketchEdges}
-                xrayEnabled={xrayEnabled}
-                activePin={activePin}
-                onSelectPin={setActivePin}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center">
+                    <div className="rounded-2xl border border-white/80 bg-white/80 px-4 py-2 font-mono text-xs text-ink-muted shadow-sm backdrop-blur-md">
+                      Memuat 3D...
+                    </div>
+                  </div>
+                }
+              >
+                <ScrollSceneCanvas
+                  bay={selectedBay}
+                  scrollProgressRef={scrollProgressRef}
+                  pinsOpacity={sampled.pinsOpacity}
+                  dimsOpacity={sampled.dimsOpacity}
+                  showSketchEdges={showSketchEdges}
+                  xrayEnabled={xrayEnabled}
+                  activePin={activePin}
+                  onSelectPin={setActivePin}
+                  onLowFps={watchFps ? handleLowFps : undefined}
+                />
+              </Suspense>
             )}
           </div>
 
@@ -743,6 +775,16 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </footer>
+      {lowFps !== null && !useLight2D && (
+        <LowFpsAlert
+          fps={lowFps}
+          onSwitchToLight={() => {
+            setMobileLightMode(true);
+            setLowFps(null);
+          }}
+          onWait={() => setLowFps(null)}
+        />
+      )}
     </main>
   );
 };
