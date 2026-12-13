@@ -1,4 +1,5 @@
 import type {
+  BayBlock,
   CapacityStatus,
   CompostPhase,
   ExtraCompostTelemetry,
@@ -91,6 +92,7 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
     name: string;
     source_type: OrganicDeviceTelemetry['source_type'];
     bay_number: number | null;
+    bay_block: BayBlock | null;
     location_detail: string;
     max_height_cm: number;
     max_weight_kg: number;
@@ -99,14 +101,15 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
     lid_open: boolean;
     extra: Omit<ExtraCompostTelemetry, 'phase'>;
   }> = [
-    // === 6 BILIK TEMPAT PENAMPUNGAN (Sesuai Foto Asli KKN) ===
+    // === 12 BILIK TEMPAT PENAMPUNGAN (Blok A #1-#6 & Blok B #7-#12) ===
     {
       id: 1,
       device_code: 'TMP-BILIK-01',
       name: 'Bilik Komposter #1',
       source_type: 'tempat_penampungan',
       bay_number: 1,
-      location_detail: 'Tempat Penampungan Utama · Sekat 1',
+      bay_block: 'A',
+      location_detail: 'Tempat Penampungan · Blok A · Sekat 1',
       max_height_cm: 80,
       max_weight_kg: 100,
       weight_kg: 34.2,
@@ -130,7 +133,8 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       name: 'Bilik Komposter #2',
       source_type: 'tempat_penampungan',
       bay_number: 2,
-      location_detail: 'Tempat Penampungan Utama · Sekat 2',
+      bay_block: 'A',
+      location_detail: 'Tempat Penampungan · Blok A · Sekat 2',
       max_height_cm: 80,
       max_weight_kg: 100,
       weight_kg: 52.6,
@@ -154,7 +158,8 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       name: 'Bilik Komposter #3',
       source_type: 'tempat_penampungan',
       bay_number: 3,
-      location_detail: 'Tempat Penampungan Utama · Sekat 3',
+      bay_block: 'A',
+      location_detail: 'Tempat Penampungan · Blok A · Sekat 3',
       max_height_cm: 80,
       max_weight_kg: 100,
       weight_kg: 46.8,
@@ -178,7 +183,8 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       name: 'Bilik Komposter #4',
       source_type: 'tempat_penampungan',
       bay_number: 4,
-      location_detail: 'Tempat Penampungan Utama · Sekat 4',
+      bay_block: 'A',
+      location_detail: 'Tempat Penampungan · Blok A · Sekat 4',
       max_height_cm: 80,
       max_weight_kg: 100,
       weight_kg: 74.4,
@@ -202,7 +208,8 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       name: 'Bilik Komposter #5',
       source_type: 'tempat_penampungan',
       bay_number: 5,
-      location_detail: 'Tempat Penampungan Utama · Sekat 5',
+      bay_block: 'A',
+      location_detail: 'Tempat Penampungan · Blok A · Sekat 5',
       max_height_cm: 80,
       max_weight_kg: 100,
       weight_kg: 38.5,
@@ -226,7 +233,8 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       name: 'Bilik Komposter #6',
       source_type: 'tempat_penampungan',
       bay_number: 6,
-      location_detail: 'Tempat Penampungan Utama · Sekat 6',
+      bay_block: 'A',
+      location_detail: 'Tempat Penampungan · Blok A · Sekat 6',
       max_height_cm: 80,
       max_weight_kg: 100,
       weight_kg: 2.1,
@@ -244,14 +252,166 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
         batch_day: 0
       }
     },
+    // === BLOK B (#7-#12) ===
+    {
+      id: 7,
+      device_code: 'TMP-BILIK-07',
+      name: 'Bilik Komposter #7',
+      source_type: 'tempat_penampungan',
+      bay_number: 7,
+      bay_block: 'B',
+      location_detail: 'Tempat Penampungan · Blok B · Sekat 7',
+      max_height_cm: 80,
+      max_weight_kg: 100,
+      weight_kg: 29.6,
+      height_cm: 32.0,
+      lid_open: false,
+      extra: {
+        compost_temp: 36.4,
+        ambient_temp: 29.8,
+        moisture: 52.8,
+        gas_ppm: 108,
+        fan_on: false,
+        pump_on: false,
+        auto_mode: true,
+        batch_name: 'Batch #07 — Sisa Dapur RT 01',
+        batch_day: 5
+      }
+    },
+    {
+      id: 8,
+      device_code: 'TMP-BILIK-08',
+      name: 'Bilik Komposter #8',
+      source_type: 'tempat_penampungan',
+      bay_number: 8,
+      bay_block: 'B',
+      location_detail: 'Tempat Penampungan · Blok B · Sekat 8',
+      max_height_cm: 80,
+      max_weight_kg: 100,
+      weight_kg: 61.5,
+      height_cm: 60.8,
+      lid_open: false,
+      extra: {
+        compost_temp: 55.2,
+        ambient_temp: 30.1,
+        moisture: 54.0,
+        gas_ppm: 188,
+        fan_on: true,
+        pump_on: false,
+        auto_mode: true,
+        batch_name: 'Batch #08 — Limbah Sayur Pasar',
+        batch_day: 10
+      }
+    },
+    {
+      id: 9,
+      device_code: 'TMP-BILIK-09',
+      name: 'Bilik Komposter #9',
+      source_type: 'tempat_penampungan',
+      bay_number: 9,
+      bay_block: 'B',
+      location_detail: 'Tempat Penampungan · Blok B · Sekat 9',
+      max_height_cm: 80,
+      max_weight_kg: 100,
+      weight_kg: 41.2,
+      height_cm: 43.2,
+      lid_open: false,
+      extra: {
+        compost_temp: 44.6,
+        ambient_temp: 30.0,
+        moisture: 49.5,
+        gas_ppm: 132,
+        fan_on: false,
+        pump_on: false,
+        auto_mode: true,
+        batch_name: 'Batch #09 — Serasah & Potongan Rumput',
+        batch_day: 8
+      }
+    },
+    {
+      id: 10,
+      device_code: 'TMP-BILIK-10',
+      name: 'Bilik Komposter #10',
+      source_type: 'tempat_penampungan',
+      bay_number: 10,
+      bay_block: 'B',
+      location_detail: 'Tempat Penampungan · Blok B · Sekat 10',
+      max_height_cm: 80,
+      max_weight_kg: 100,
+      weight_kg: 78.2,
+      height_cm: 74.4,
+      lid_open: false,
+      extra: {
+        compost_temp: 59.4,
+        ambient_temp: 30.2,
+        moisture: 62.5,
+        gas_ppm: 304,
+        fan_on: true,
+        pump_on: false,
+        auto_mode: true,
+        batch_name: 'Batch #10 — Limbah Basah Gabungan',
+        batch_day: 12
+      }
+    },
+    {
+      id: 11,
+      device_code: 'TMP-BILIK-11',
+      name: 'Bilik Komposter #11',
+      source_type: 'tempat_penampungan',
+      bay_number: 11,
+      bay_block: 'B',
+      location_detail: 'Tempat Penampungan · Blok B · Sekat 11',
+      max_height_cm: 80,
+      max_weight_kg: 100,
+      weight_kg: 33.6,
+      height_cm: 32.0,
+      lid_open: false,
+      extra: {
+        compost_temp: 32.1,
+        ambient_temp: 29.9,
+        moisture: 46.2,
+        gas_ppm: 84,
+        fan_on: false,
+        pump_on: false,
+        auto_mode: true,
+        batch_name: 'Batch #11 — Pematangan Kompos',
+        batch_day: 24
+      }
+    },
+    {
+      id: 12,
+      device_code: 'TMP-BILIK-12',
+      name: 'Bilik Komposter #12',
+      source_type: 'tempat_penampungan',
+      bay_number: 12,
+      bay_block: 'B',
+      location_detail: 'Tempat Penampungan · Blok B · Sekat 12',
+      max_height_cm: 80,
+      max_weight_kg: 100,
+      weight_kg: 1.5,
+      height_cm: 3.2,
+      lid_open: true,
+      extra: {
+        compost_temp: 29.8,
+        ambient_temp: 29.8,
+        moisture: 19.0,
+        gas_ppm: 36,
+        fan_on: false,
+        pump_on: false,
+        auto_mode: true,
+        batch_name: 'Kosong — Siap Batch #12',
+        batch_day: 0
+      }
+    },
 
     // === 3 TITIK LINGKUNGAN WARGA (Job 2.03 & 4.02) ===
     {
-      id: 7,
+      id: 13,
       device_code: 'WRG-TITIK-01',
       name: 'Titik Warga RT 01',
       source_type: 'lingkungan_warga',
       bay_number: null,
+      bay_block: null,
       location_detail: 'Lingkungan Warga · Gang Melati RT 01',
       max_height_cm: 65,
       max_weight_kg: 45,
@@ -271,11 +431,12 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       }
     },
     {
-      id: 8,
+      id: 14,
       device_code: 'WRG-TITIK-02',
       name: 'Titik Warga RT 02',
       source_type: 'lingkungan_warga',
       bay_number: null,
+      bay_block: null,
       location_detail: 'Lingkungan Warga · Dekat Pos Ronda RT 02',
       max_height_cm: 65,
       max_weight_kg: 45,
@@ -295,11 +456,12 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       }
     },
     {
-      id: 9,
+      id: 15,
       device_code: 'WRG-TITIK-03',
       name: 'Titik Warga RT 03',
       source_type: 'lingkungan_warga',
       bay_number: null,
+      bay_block: null,
       location_detail: 'Lingkungan Warga · Area Balai Warga RT 03',
       max_height_cm: 65,
       max_weight_kg: 45,
@@ -333,6 +495,7 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       name: seed.name,
       source_type: seed.source_type,
       bay_number: seed.bay_number,
+      bay_block: seed.bay_block,
       location_detail: seed.location_detail,
       max_height_cm: seed.max_height_cm,
       max_weight_kg: seed.max_weight_kg,
@@ -357,28 +520,34 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
 
 export function createInitialLogs(devices: OrganicDeviceTelemetry[]) {
   const now = Date.now();
+  const findByCode = (code: string) => devices.find((d) => d.device_code === code) ?? devices[0];
+  const bilik2 = findByCode('TMP-BILIK-02');
+  const warga2 = findByCode('WRG-TITIK-02');
+  const bilik10 = findByCode('TMP-BILIK-10');
+  const bilik4 = findByCode('TMP-BILIK-04');
+
   return [
     {
       id: 'log-init-1',
-      device_code: devices[1].device_code,
-      device_name: devices[1].name,
-      source_type: devices[1].source_type,
-      weight_kg: devices[1].weight_kg,
-      height_cm: devices[1].height_cm,
-      capacity_percent: devices[1].capacity_percent,
+      device_code: bilik2.device_code,
+      device_name: bilik2.name,
+      source_type: bilik2.source_type,
+      weight_kg: bilik2.weight_kg,
+      height_cm: bilik2.height_cm,
+      capacity_percent: bilik2.capacity_percent,
       input_source: 'iot' as const,
       recorded_by: null,
-      notes: 'Pembaruan otomatis sensor ESP32',
+      notes: 'Pembaruan otomatis sensor ESP32 (Blok A)',
       recorded_at: new Date(now - 45_000).toISOString()
     },
     {
       id: 'log-init-2',
-      device_code: devices[7].device_code,
-      device_name: devices[7].name,
-      source_type: devices[7].source_type,
-      weight_kg: devices[7].weight_kg,
-      height_cm: devices[7].height_cm,
-      capacity_percent: devices[7].capacity_percent,
+      device_code: warga2.device_code,
+      device_name: warga2.name,
+      source_type: warga2.source_type,
+      weight_kg: warga2.weight_kg,
+      height_cm: warga2.height_cm,
+      capacity_percent: warga2.capacity_percent,
       input_source: 'manual' as const,
       recorded_by: 'Petugas Lapangan 01',
       notes: 'Pengecekan rutin wadah warga RT 02 sebelum pengangkutan',
@@ -386,15 +555,28 @@ export function createInitialLogs(devices: OrganicDeviceTelemetry[]) {
     },
     {
       id: 'log-init-3',
-      device_code: devices[3].device_code,
-      device_name: devices[3].name,
-      source_type: devices[3].source_type,
-      weight_kg: devices[3].weight_kg,
-      height_cm: devices[3].height_cm,
-      capacity_percent: devices[3].capacity_percent,
+      device_code: bilik10.device_code,
+      device_name: bilik10.name,
+      source_type: bilik10.source_type,
+      weight_kg: bilik10.weight_kg,
+      height_cm: bilik10.height_cm,
+      capacity_percent: bilik10.capacity_percent,
       input_source: 'iot' as const,
       recorded_by: null,
-      notes: 'Peringatan kapasitas mendekati penuh',
+      notes: 'Peringatan kapasitas Blok B mencapai batas penuh',
+      recorded_at: new Date(now - 10 * 60_000).toISOString()
+    },
+    {
+      id: 'log-init-4',
+      device_code: bilik4.device_code,
+      device_name: bilik4.name,
+      source_type: bilik4.source_type,
+      weight_kg: bilik4.weight_kg,
+      height_cm: bilik4.height_cm,
+      capacity_percent: bilik4.capacity_percent,
+      input_source: 'iot' as const,
+      recorded_by: null,
+      notes: 'Peringatan kapasitas Blok A mendekati penuh',
       recorded_at: new Date(now - 14 * 60_000).toISOString()
     }
   ];

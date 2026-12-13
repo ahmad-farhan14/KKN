@@ -1,5 +1,7 @@
 export type DeviceSourceType = 'tempat_penampungan' | 'lingkungan_warga';
 
+export type BayBlock = 'A' | 'B';
+
 export type CapacityStatus = 'tersedia' | 'hampir_penuh' | 'penuh' | 'kosong';
 
 export type CompostPhase = 'mesophilic' | 'thermophilic' | 'maturation' | 'idle';
@@ -67,6 +69,7 @@ export interface OrganicDeviceTelemetry {
   name: string;
   source_type: DeviceSourceType;
   bay_number: number | null;
+  bay_block: BayBlock | null;
   location_detail: string;
   max_height_cm: number;
   max_weight_kg: number;

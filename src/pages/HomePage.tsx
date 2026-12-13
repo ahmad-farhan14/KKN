@@ -41,6 +41,10 @@ export const HomePage: React.FC = () => {
   const { penampunganBays, selectedBay, selectedBayNumber, selectBay, triggerScenario, toggleActuator } =
     useTelemetry();
 
+  // Keep the 3D homepage bay selector focused on 6 bays (Blok A #1-#6) so mobile & hero stay uncluttered;
+  // full 12 bays (Blok A & B) are managed on Dashboard 2D and Input Petugas.
+  const showcaseBays = useMemo(() => penampunganBays.slice(0, 6), [penampunganBays]);
+
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollProgressRef = useRef<number>(0);
 
@@ -243,7 +247,7 @@ export const HomePage: React.FC = () => {
                     PILIH BILIK PENAMPUNGAN ({selectedBay.device_code})
                   </p>
                   <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pilih bilik komposter">
-                    {penampunganBays.map((b) => {
+                    {showcaseBays.map((b) => {
                       const active = b.bay_number === selectedBayNumber;
                       return (
                         <button
@@ -351,7 +355,7 @@ export const HomePage: React.FC = () => {
                   role="group"
                   aria-label="Pilih bilik komposter mobile"
                 >
-                  {penampunganBays.map((b) => {
+                  {showcaseBays.map((b) => {
                     const active = b.bay_number === selectedBayNumber;
                     return (
                       <button
@@ -684,7 +688,7 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-              {penampunganBays.map((b) => {
+              {showcaseBays.map((b) => {
                 const selected = b.bay_number === selectedBayNumber;
                 return (
                   <button

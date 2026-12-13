@@ -32,6 +32,7 @@ import {
   CAPACITY_STATUS_LABELS,
   INPUT_SOURCE_LABELS,
   SOURCE_LABELS,
+  type BayBlock,
   type CapacityStatus,
   type DeviceSourceType,
   type InputSource
@@ -77,6 +78,7 @@ export const PetugasPage: React.FC = () => {
   } = useTelemetry();
 
   const [sourceTab, setSourceTab] = useState<DeviceSourceType>('tempat_penampungan');
+  const [blockTab, setBlockTab] = useState<BayBlock>('A');
   const [selectedCode, setSelectedCode] = useState<string>('TMP-BILIK-02');
   const [weightInput, setWeightInput] = useState<string>(() => {
     const initial = devices.find((d) => d.device_code === 'TMP-BILIK-02') ?? devices[0];
@@ -105,7 +107,21 @@ export const PetugasPage: React.FC = () => {
     return () => window.clearInterval(id);
   }, []);
 
-  const visibleDevices = sourceTab === 'tempat_penampungan' ? penampunganBays : wargaPoints;
+  const blokABays = useMemo(
+    () => penampunganBays.filter((b) => b.bay_block === 'A'),
+    [penampunganBays]
+  );
+  const blokBBays = useMemo(
+    () => penampunganBays.filter((b) => b.bay_block === 'B'),
+    [penampunganBays]
+  );
+
+  const visibleDevices =
+    sourceTab === 'tempat_penampungan'
+      ? blockTab === 'A'
+        ? blokABays
+        : blokBBays
+      : wargaPoints;
 
   const selectedDevice = useMemo(
     () => devices.find((d) => d.device_code === selectedCode) ?? devices[0],
@@ -126,7 +142,20 @@ export const PetugasPage: React.FC = () => {
 
   const handleSwitchSource = (nextSource: DeviceSourceType) => {
     setSourceTab(nextSource);
-    const list = nextSource === 'tempat_penampungan' ? penampunganBays : wargaPoints;
+    const list =
+      nextSource === 'tempat_penampungan'
+        ? blockTab === 'A'
+          ? blokABays
+          : blokBBays
+        : wargaPoints;
+    if (list[0]) {
+      handleSelectDevice(list[0].device_code);
+    }
+  };
+
+  const handleSwitchBlock = (nextBlock: BayBlock) => {
+    setBlockTab(nextBlock);
+    const list = nextBlock === 'A' ? blokABays : blokBBays;
     if (list[0]) {
       handleSelectDevice(list[0].device_code);
     }
@@ -216,7 +245,7 @@ export const PetugasPage: React.FC = () => {
     });
 
     if (updated) {
-      if (updated.bay_number) {
+      if (updated.bay_number && updated.bay_number <= 6) {
         selectBay(updated.bay_number);
       }
       setFeedback({
@@ -226,7 +255,7 @@ export const PetugasPage: React.FC = () => {
         )}% — ${CAPACITY_STATUS_LABELS[updated.capacity_status]}) · ${formatTimeWib(
           updated.recorded_at
         )} WIB`,
-        bayNumber: updated.bay_number
+        bayNumber: updated.bay_number && updated.bay_number <= 6 ? updated.bay_number : null
       });
       setNotesInput('');
       setConfirmEmpty(false);
@@ -240,7 +269,7 @@ export const PetugasPage: React.FC = () => {
       notesInput.trim() || 'Pengosongan / panen dicatat melalui panel petugas'
     );
     if (updated) {
-      if (updated.bay_number) {
+      if (updated.bay_number && updated.bay_number <= 6) {
         selectBay(updated.bay_number);
       }
       setWeightInput('0');
@@ -250,7 +279,7 @@ export const PetugasPage: React.FC = () => {
       setFeedback({
         title: `${updated.name} tercatat dikosongkan`,
         detail: `Status diubah ke ${CAPACITY_STATUS_LABELS[updated.capacity_status]} (0 kg · 0 cm) oleh ${user.name}.`,
-        bayNumber: updated.bay_number
+        bayNumber: updated.bay_number && updated.bay_number <= 6 ? updated.bay_number : null
       });
     }
   };
@@ -413,7 +442,7 @@ export const PetugasPage: React.FC = () => {
                   }`}
                 >
                   <Box className="h-4 w-4 shrink-0" />
-                  <span>Tempat Penampungan (6)</span>
+                  <span>Tempat Penampungan ({penampunganBays.length})</span>
                 </button>
                 <button
                   type="button"
@@ -427,16 +456,52 @@ export const PetugasPage: React.FC = () => {
                   }`}
                 >
                   <Home className="h-4 w-4 shrink-0" />
-                  <span>Lingkungan Warga (3)</span>
+                  <span>Lingkungan Warga ({wargaPoints.length})</span>
                 </button>
               </div>
             </div>
 
-            {/* Step 2: Device Picker Grid */}
+            {/* Step 2: Device Picker Grid (with Blok A / Blok B tabs for 12 bays) */}
             <div className="mt-5">
-              <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
-                2. PILIH TITIK / BILIK ({SOURCE_LABELS[sourceTab].toUpperCase()})
-              </p>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+                  2. PILIH TITIK / BILIK ({SOURCE_LABELS[sourceTab].toUpperCase()}
+                  {sourceTab === 'tempat_penampungan' ? ` · BLOK ${blockTab}` : ''})
+                </p>
+
+                {sourceTab === 'tempat_penampungan' && (
+                  <div
+                    role="tablist"
+                    aria-label="Pilih blok penampungan"
+                    className="inline-flex gap-1 rounded-xl bg-[#F2F6F2] p-1"
+                  >
+                    {(
+                      [
+                        { id: 'A', label: `Blok A (#1–#6)` },
+                        { id: 'B', label: `Blok B (#7–#12)` }
+                      ] as const
+                    ).map((blk) => {
+                      const active = blockTab === blk.id;
+                      return (
+                        <button
+                          key={blk.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => handleSwitchBlock(blk.id)}
+                          className={`min-h-[34px] cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                            active
+                              ? 'bg-forest font-semibold text-white shadow-sm'
+                              : 'text-ink-muted hover:bg-white hover:text-ink'
+                          }`}
+                        >
+                          {blk.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {visibleDevices.map((d) => {
                   const active = d.device_code === selectedDevice.device_code;
@@ -914,7 +979,7 @@ export const PetugasPage: React.FC = () => {
                       resetAllSimulation();
                       setFeedback({
                         title: 'Data simulasi dikembalikan ke kondisi awal',
-                        detail: 'Seluruh 9 titik kembali ke nilai dasar simulasi.',
+                        detail: `Seluruh ${devices.length} titik (12 bilik + 3 titik warga) kembali ke nilai dasar simulasi.`,
                         bayNumber: null
                       });
                     }}

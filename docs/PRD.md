@@ -1,10 +1,10 @@
 # Product Requirements Document (PRD)
-## Sistem Monitoring IoT Sampah Organik & Komposter 6 Bilik (Proyek KKN)
+## Sistem Monitoring IoT Sampah Organik & Komposter 12 Bilik (Proyek KKN)
 
 | Atribut | Keterangan |
 | :--- | :--- |
 | **Nama Produk** | **Komposter Pintar** — Modul Monitoring Sampah Organik |
-| **Versi Dokumen** | `v1.2` (Diperbarui 12 Desember 2026 — Penggantian halaman 6 Bilik 3D dengan Login & Form Input Manual Petugas) |
+| **Versi Dokumen** | `v1.3` (Diperbarui 13 Desember 2026 — Penambahan 6 bilik menjadi 12 Bilik Blok A & B di Dashboard 2D & Input Petugas) |
 | **Konteks Organisasi** | Proyek besar KKN (>30 orang, lintas kelompok: Elektro/IoT, Organik, Anorganik, Admin/Web) |
 | **Ruang Lingkup Pemilik** | Job **`1.02`** (Kebutuhan Data IoT), **`2.03`** (Database MySQL), **`4.02`** (Dashboard Monitoring Organik) |
 | **Arsitektur Halaman** | **Publik 2 Halaman + Area Petugas:** `/` (3D Scroll 1 Bilik), `/dashboard` (2D Publik *Read-Only*), serta `/login` & `/petugas` (Khusus Admin & Petugas) |
@@ -14,7 +14,7 @@
 
 ## 1. Latar Belakang & Tujuan
 
-Di lokasi KKN terdapat **Tempat Penampungan** berupa bak komposter permanen bersekat **6 bilik berderet** yang seluruhnya digunakan untuk mengolah sampah organik warga menjadi kompos, serta titik pengumpulan di **Lingkungan Warga**.
+Di lokasi KKN terdapat **Tempat Penampungan** berupa bak komposter permanen bersekat **12 bilik (Blok A `#1–#6` & Blok B `#7–#12`)** yang seluruhnya digunakan untuk mengolah sampah organik warga menjadi kompos, serta titik pengumpulan di **Lingkungan Warga**.
 
 ### Tujuan Utama
 1. Menyediakan **kontrak data IoT standar (`1.02`)** yang jelas untuk disepakati bersama tim Elektro (hardware ESP32/ESP8266).
@@ -78,7 +78,7 @@ Di lokasi KKN terdapat **Tempat Penampungan** berupa bak komposter permanen bers
 * **Tujuan:** Pemantauan harian cepat untuk masyarakat di HP maupun laptop **tanpa memuat WebGL/3D sama sekali** dan **tanpa perlu login**.
 * **Gaya Visual:** Kartu putih solid berkontras tinggi (≥ 4,5:1) terinspirasi palet & kerapian Referensi #1 (*Intelligent Eco System*) + **Gauge Kapasitas (`%`)** & navigasi ramah HP dari Referensi #3 (*SolarSync*).
 * **Komponen Wajib:**
-  * **Tab / Filter Sumber Data:** `Semua Sumber` · `Tempat Penampungan (6 Bilik)` · `Lingkungan Warga`.
+  * **Tab / Filter Sumber Data & Blok:** `Semua Sumber (15)` · `Tempat Penampungan (12 Bilik: Blok A #1–#6 & Blok B #7–#12)` · `Lingkungan Warga (3 Titik)`.
   * **Kartu Ringkasan (KPI):** Total Berat Terkumpul (`kg`), Rata-Rata Kapasitas (`%`), Perangkat Aktif (`Online`), dan Waktu Pembaruan Terakhir.
   * **Kartu / Grid Monitoring Per Titik:** Menampilkan nama lokasi/bilik, badge sumber (`Penampungan` / `Warga`), **Berat (`kg`)**, **Ketinggian (`cm`)** + **Gauge/Bar Kapasitas (`%`)**, status masyarakat (`Tersedia / Hampir Penuh / Penuh`), label sumber pembaruan (`Sensor IoT` / `Input Petugas`), dan stempel waktu (*"Diperbarui 5 detik lalu"*).
   * **Grafik Tren 2D:** Grafik perbandingan berat & tingkat isi per titik / riwayat harian (ringan, memakai SVG).
@@ -89,7 +89,7 @@ Di lokasi KKN terdapat **Tempat Penampungan** berupa bak komposter permanen bers
 * **Fitur Utama:**
   * **Halaman `/login`:** Form email & kata sandi untuk role `admin` dan `petugas` (tervalidasi oleh backend Laravel Sanctum/Session; sementara di fase prototype frontend memakai mode demo terlabel jelas dengan akun siap uji).
   * **Halaman `/petugas` (Terproteksi Login):**
-    * **Form Input Manual:** Pilih lokasi/perangkat (`TMP-BILIK-01..06` atau `WRG-TITIK-01..03`), masukkan `weight_kg` dan `height_cm` (otomatis menghitung pratinjau `% kapasitas` dan status publik sebelum disimpan), serta catatan singkat opsional (misal: *"Sensor offline"* atau *"Penambahan limbah pasar"*).
+    * **Form Input Manual:** Pilih lokasi/perangkat (`TMP-BILIK-01..12` terbagi **Blok A `#1–#6` & Blok B `#7–#12`** atau `WRG-TITIK-01..03`), masukkan `weight_kg` dan `height_cm` (otomatis menghitung pratinjau `% kapasitas` dan status publik sebelum disimpan), serta catatan singkat opsional (misal: *"Sensor offline"* atau *"Penambahan limbah pasar"*).
     * **Aksi Cepat Lapangan:** Tombol **Catat Pengosongan** (dengan konfirmasi) untuk mereset titik warga atau bilik yang baru dikosongkan ke `0 kg`.
     * **Riwayat Input Terbaru & Kontrak JSON:** Daftar riwayat dengan filter `Semua / Petugas / IoT` + inspektor format JSON `POST /api/organic/manual` & `POST /api/iot/organic`.
 
@@ -98,7 +98,7 @@ Di lokasi KKN terdapat **Tempat Penampungan** berupa bak komposter permanen bers
 ## 5. Kontrak Data IoT & Spesifikasi API (`1.02` — Acuan Tim Elektro)
 
 ### Konvensi ID Perangkat (`device_code`)
-* **Tempat Penampungan (6 Bilik):** `TMP-BILIK-01` s.d. `TMP-BILIK-06`
+* **Tempat Penampungan (12 Bilik — Blok A & Blok B):** `TMP-BILIK-01` s.d. `TMP-BILIK-06` (Blok A) dan `TMP-BILIK-07` s.d. `TMP-BILIK-12` (Blok B)
 * **Lingkungan Warga:** `WRG-TITIK-01`, `WRG-TITIK-02`, dst. (menyesuaikan jumlah titik RT/RW dari tim KKN)
 
 ### Aturan Parameter & Satuan
@@ -148,7 +148,7 @@ Database menggunakan **2 tabel utama organik** (prefix `organic_`) yang terhubun
 | `device_code` | `VARCHAR(32) UNIQUE NOT NULL` | Contoh: `TMP-BILIK-01`, `WRG-TITIK-01` |
 | `name` | `VARCHAR(100) NOT NULL` | Contoh: `Bilik Komposter #1`, `Titik Warga RT 02` |
 | `source_type` | `ENUM('lingkungan_warga','tempat_penampungan')` | Pembeda utama sumber data |
-| `bay_number` | `TINYINT UNSIGNED NULL` | Nomor bilik `1–6` (khusus `tempat_penampungan`) |
+| `bay_number` | `TINYINT UNSIGNED NULL` | Nomor bilik `1–12` (Blok A `1–6`, Blok B `7–12`, khusus `tempat_penampungan`) |
 | `location_detail` | `VARCHAR(255) NULL` | Keterangan alamat/blok penempatan |
 | `max_height_cm` | `DECIMAL(6,2) NOT NULL DEFAULT 80.00` | Tinggi maksimal efektif wadah (untuk hitung `% kapasitas`) |
 | `max_weight_kg` | `DECIMAL(8,2) NOT NULL DEFAULT 100.00` | Batas kapasitas berat acuan |

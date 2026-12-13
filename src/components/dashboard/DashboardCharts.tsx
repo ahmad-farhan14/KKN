@@ -49,9 +49,9 @@ export const CapacityComparisonChart: React.FC<ComparisonChartProps> = ({
           Tidak ada perangkat yang cocok dengan filter saat ini.
         </div>
       ) : (
-        <div className="relative mt-5">
+        <div className="relative mt-5 overflow-x-auto pb-1">
           {/* Threshold guide lines (65% and 90%) */}
-          <div className="relative h-56 w-full">
+          <div className={`relative h-56 w-full ${devices.length > 9 ? 'min-w-[660px]' : ''}`}>
             <div
               aria-hidden="true"
               style={{ bottom: '90%' }}
@@ -72,12 +72,15 @@ export const CapacityComparisonChart: React.FC<ComparisonChartProps> = ({
             </div>
 
             {/* Interactive accessible bars */}
-            <div className="relative z-10 flex h-full items-end gap-2 pt-4 sm:gap-3">
+            <div className="relative z-10 flex h-full items-end gap-1.5 pt-4 sm:gap-2">
               {devices.map((d) => {
                 const isSelected = d.device_code === selectedCode;
+                const compactBars = devices.length > 9;
                 const shortLabel =
                   d.source_type === 'tempat_penampungan'
-                    ? `Bilik ${d.bay_number}`
+                    ? compactBars
+                      ? `#${d.bay_number}`
+                      : `Bilik ${d.bay_number}`
                     : d.name.replace('Titik Warga ', '');
                 const barHeight = Math.max(6, Math.min(100, d.capacity_percent));
 
@@ -95,7 +98,7 @@ export const CapacityComparisonChart: React.FC<ComparisonChartProps> = ({
                     <span className="mb-1 font-mono text-[10px] font-semibold tabular-nums text-ink">
                       {Math.round(d.capacity_percent)}%
                     </span>
-                    <div className="flex w-full max-w-[38px] flex-1 items-end">
+                    <div className="flex w-full max-w-[34px] flex-1 items-end">
                       <div
                         style={{
                           height: `${barHeight}%`,

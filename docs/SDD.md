@@ -1,10 +1,10 @@
 # Software Design Document (SDD)
-## Sistem Monitoring IoT Sampah Organik & Komposter 6 Bilik (Proyek KKN)
+## Sistem Monitoring IoT Sampah Organik & Komposter 12 Bilik (Proyek KKN)
 
 | Atribut | Keterangan |
 | :--- | :--- |
 | **Nama Sistem** | **Komposter Pintar** — Modul Monitoring Sampah Organik |
-| **Versi Dokumen** | `v1.2` (12 Desember 2026 — Implementasi Login & Form Input Manual Petugas, Penghapusan Rute `/unit` 6 Bilik 3D) |
+| **Versi Dokumen** | `v1.3` (13 Desember 2026 — Perluasan 12 Bilik Blok A & B di Dashboard 2D & Input Petugas) |
 | **Dokumen Acuan** | [PRD.md](./PRD.md) · [RENCANA_TEKNIS_3D.md](./RENCANA_TEKNIS_3D.md) |
 | **Cakupan WBS** | `1.02` (Kontrak Data IoT) · `2.03` (Database MySQL) · `4.02` (Dashboard Monitoring & Input Petugas) |
 | **Arsitektur Target** | Frontend React + Vite + Three.js (SPA / Inertia) ↔ Backend Laravel REST API + Sanctum ↔ MySQL |
@@ -24,7 +24,7 @@ Sistem dirancang terpisah secara bersih (*decoupled*) menjadi 3 lapisan agar pen
 ```mermaid
 flowchart LR
     subgraph Hardware["Perangkat IoT (Tim Elektro)"]
-        E1["ESP32 Penampungan<br/>TMP-BILIK-01..06"]
+        E1["ESP32 Penampungan<br/>TMP-BILIK-01..12 (Blok A & B)"]
         E2["ESP32 Lingkungan Warga<br/>WRG-TITIK-01..03"]
     end
 
@@ -142,7 +142,7 @@ Jika di masa depan dibuat file `.glb` (kompresi Draco, `< 3 MB`) di `public/mode
 
 Dirancang khusus agar **ringan di perangkat mobile warga (0 WebGL)**:
 1. **Banner Atas (Gaya Style #1):** Memakai 1 gambar isometrik statis (`public/images/komposter-isometric.jpg`) + 3 kartu *light frosted glass* (`Total Berat`, `Rata-Rata Kapasitas`, `Perangkat Aktif & Waktu Pembaruan` + tombol Jeda & Unduh CSV).
-2. **Pemisah Sumber Data (`sourceFilter`):** Tab tegas `Semua Sumber` · `Tempat Penampungan (6)` · `Lingkungan Warga (3)`, ditambah filter status (`Tersedia`, `Hampir Penuh`, `Penuh`, `Kosong`) dan pencarian teks.
+2. **Pemisah Sumber Data & Blok (`sourceFilter` + `blockFilter`):** Tab tegas `Semua Sumber (15)` · `Tempat Penampungan (12)` · `Lingkungan Warga (3)`, ditambah sub-filter `Blok A (#1–#6)` & `Blok B (#7–#12)`, filter status (`Tersedia`, `Hampir Penuh`, `Penuh`, `Kosong`), dan pencarian teks.
 3. **Visualisasi 2D SVG Aksesibel:**
    * `CapacityGauge.tsx`: Busur 180° dengan 13 *tick* arsitektural, menampilkan `% kapasitas` dan `height_cm / max_height_cm`.
    * `DashboardCharts.tsx`: Grafik batang perbandingan (dengan garis ambang `65%` & `90%`) dan grafik tren 7 hari 2 seri yang dibedakan dengan **garis solid (`Berat kg`) vs garis putus-putus (`Kapasitas %`)** serta ringkasan nilai yang dapat difokus lewat *keyboard*.
@@ -171,10 +171,10 @@ erDiagram
 
     organic_devices {
         bigint id PK
-        varchar device_code UK "TMP-BILIK-01..06 / WRG-TITIK-01.."
+        varchar device_code UK "TMP-BILIK-01..12 / WRG-TITIK-01.."
         varchar name
         enum source_type "lingkungan_warga | tempat_penampungan"
-        tinyint bay_number "nullable, 1-6"
+        tinyint bay_number "nullable, 1-12 (Blok A & B)"
         varchar location_detail
         decimal max_height_cm
         decimal max_weight_kg
