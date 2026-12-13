@@ -1,7 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows } from '@react-three/drei';
+import { ContactShadows, PerformanceMonitor } from '@react-three/drei';
 import type { OrganicDeviceTelemetry } from '../../types/telemetry';
 import { ComposterBayMesh } from './ComposterBayMesh';
 import { sampleMotion } from './motionConfig';
@@ -20,6 +20,22 @@ interface ScrollSceneCanvasProps {
 interface SceneRigProps extends ScrollSceneCanvasProps {
   dragYawRef: React.MutableRefObject<number>;
   dragPitchRef: React.MutableRefObject<number>;
+  isMobilePerf: boolean;
+  shadowMapSize: number;
+  enableShadows: boolean;
+}
+
+function detectMobileViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(max-width: 767px)').matches;
+}
+
+function detectLowEndMobile(): boolean {
+  if (typeof window === 'undefined' || !detectMobileViewport()) return false;
+  const cores = navigator.hardwareConcurrency ?? 8;
+  const navWithMem = navigator as Navigator & { deviceMemory?: number };
+  const mem = navWithMem.deviceMemory ?? 8;
+  return cores <= 4 || mem <= 4;
 }
 
 const SceneRig: React.FC<SceneRigProps> = ({
@@ -32,7 +48,10 @@ const SceneRig: React.FC<SceneRigProps> = ({
   activePin,
   onSelectPin,
   dragYawRef,
-  dragPitchRef
+  dragPitchRef,
+  isMobilePerf,
+  shadowMapSize,
+  enableShadows
 }) => {
   const { camera, size } = useThree();
   const smoothProgressRef = useRef(0);
@@ -109,8 +128,8 @@ const SceneRig: React.FC<SceneRigProps> = ({
         position={[4.6, 6.8, 3.6]}
         intensity={1.75}
         color="#fffdf8"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
+        castShadow={enableShadows}
+        shadow-mapSize={[shadowMapSize, shadowMapSize]}
         shadow-camera-near={1}
         shadow-camera-far={18}
         shadow-camera-left={-2.8}
@@ -128,13 +147,17 @@ const SceneRig: React.FC<SceneRigProps> = ({
         pinsOpacity={pinsOpacity}
         dimsOpacity={dimsOpacity}
         isCompactViewport={size.width < 768}
+        isMobilePerf={isMobilePerf}
         showSketchEdges={showSketchEdges}
         xrayEnabled={xrayEnabled}
         activePin={activePin}
         onSelectPin={onSelectPin}
       />
 
+      {/* Baked once (frames={1}) so plinth shadow costs ZERO per-frame GPU renders on PC & Mobile! */}
       <ContactShadows
+        frames={1}
+        resolution={isMobilePerf ? 128 : 256}
         position={[0, -0.091, 0.04]}
         opacity={0.34}
         scale={5.4}
@@ -147,10 +170,45 @@ const SceneRig: React.FC<SceneRigProps> = ({
 };
 
 export const ScrollSceneCanvas: React.FC<ScrollSceneCanvasProps> = (props) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const dragYawRef = useRef(0);
   const dragPitchRef = useRef(0);
   const draggingRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
+
+  const [isMobile, setIsMobile] = useState<boolean>(() => detectMobileViewport());
+  const [lowEnd] = useState<boolean>(() => detectLowEndMobile());
+  const [degraded, setDegraded] = useState<boolean>(false);
+  const [isInView, setIsInView] = useState<boolean>(true);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Pause WebGL completely when scrolled past Section 1 (saves battery & GPU on PC and Mobile)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { rootMargin: '120px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Mobile-only performance scaling — PC/Desktop keeps 100% full sharpness & shadows!
+  const isMobilePerf = isMobile;
+  const dpr: [number, number] = isMobile
+    ? degraded || lowEnd
+      ? [0.85, 1]
+      : [1, 1.25]
+    : [1, 2];
+  const shadowMapSize = isMobile ? 512 : 2048;
+  const enableShadows = !(isMobile && (degraded || lowEnd));
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     draggingRef.current = true;
@@ -161,6 +219,11 @@ export const ScrollSceneCanvas: React.FC<ScrollSceneCanvasProps> = (props) => {
     if (!draggingRef.current) return;
     const dx = e.clientX - lastPointerRef.current.x;
     const dy = e.clientY - lastPointerRef.current.y;
+    // On touch phones, prioritize natural vertical scroll unless dragging horizontally
+    if (e.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      return;
+    }
     dragYawRef.current = THREE.MathUtils.clamp(dragYawRef.current + dx * 0.006, -0.85, 0.85);
     dragPitchRef.current = THREE.MathUtils.clamp(dragPitchRef.current + dy * 0.004, -0.25, 0.35);
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
@@ -177,22 +240,36 @@ export const ScrollSceneCanvas: React.FC<ScrollSceneCanvasProps> = (props) => {
 
   return (
     <div
+      ref={containerRef}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerLeave={onPointerUp}
       onDoubleClick={onDoubleClick}
-      className="h-full w-full cursor-grab active:cursor-grabbing"
+      className="h-full w-full touch-pan-y cursor-grab active:cursor-grabbing"
       aria-label="Model 3D interaktif bak komposter organik bergaya arsitektural. Geser untuk melihat sudut 3D, klik dua kali untuk mereset."
       role="region"
     >
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        shadows={enableShadows}
+        frameloop={isInView ? 'always' : 'never'}
+        dpr={dpr}
         camera={{ fov: 30, near: 0.1, far: 40, position: [2.75, 2.28, 3.35] }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        gl={{
+          antialias: !lowEnd,
+          alpha: true,
+          powerPreference: isMobile ? 'default' : 'high-performance'
+        }}
       >
-        <SceneRig {...props} dragYawRef={dragYawRef} dragPitchRef={dragPitchRef} />
+        {isMobile && <PerformanceMonitor onDecline={() => setDegraded(true)} />}
+        <SceneRig
+          {...props}
+          dragYawRef={dragYawRef}
+          dragPitchRef={dragPitchRef}
+          isMobilePerf={isMobilePerf}
+          shadowMapSize={shadowMapSize}
+          enableShadows={enableShadows}
+        />
       </Canvas>
     </div>
   );

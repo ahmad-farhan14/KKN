@@ -4,10 +4,10 @@
 | Atribut | Keterangan |
 | :--- | :--- |
 | **Nama Sistem** | **Komposter Pintar** — Modul Monitoring Sampah Organik |
-| **Versi Dokumen** | `v1.0` (2 Desember 2026) |
+| **Versi Dokumen** | `v1.2` (12 Desember 2026 — Implementasi Login & Form Input Manual Petugas, Penghapusan Rute `/unit` 6 Bilik 3D) |
 | **Dokumen Acuan** | [PRD.md](./PRD.md) · [RENCANA_TEKNIS_3D.md](./RENCANA_TEKNIS_3D.md) |
-| **Cakupan WBS** | `1.02` (Kontrak Data IoT) · `2.03` (Database MySQL) · `4.02` (Dashboard Monitoring) |
-| **Arsitektur Target** | Frontend React + Vite + Three.js (SPA / Inertia) ↔ Backend Laravel REST API ↔ MySQL |
+| **Cakupan WBS** | `1.02` (Kontrak Data IoT) · `2.03` (Database MySQL) · `4.02` (Dashboard Monitoring & Input Petugas) |
+| **Arsitektur Target** | Frontend React + Vite + Three.js (SPA / Inertia) ↔ Backend Laravel REST API + Sanctum ↔ MySQL |
 
 ---
 
@@ -28,20 +28,21 @@ flowchart LR
         E2["ESP32 Lingkungan Warga<br/>WRG-TITIK-01..03"]
     end
 
-    subgraph Backend["Backend & Database (Laravel + MySQL)"]
-        API["REST API Laravel<br/>POST /api/iot/organic<br/>GET /api/organic/latest"]
-        DB[("MySQL Database<br/>organic_devices<br/>organic_monitoring_logs")]
+    subgraph Backend["Backend & Database (Laravel + Sanctum + MySQL)"]
+        API["REST API Laravel<br/>POST /api/iot/organic<br/>POST /api/organic/manual<br/>GET /api/organic/latest"]
+        DB[("MySQL Database<br/>users (role: admin/petugas)<br/>organic_devices<br/>organic_monitoring_logs")]
     end
 
-    subgraph Frontend["Web Publik (React + Vite + Tailwind)"]
-        CTX["TelemetryProvider<br/>(Simulator / API Adapter)"]
+    subgraph Frontend["Web Publik & Operasional (React + Vite + Tailwind)"]
+        CTX["TelemetryProvider + AuthProvider<br/>(Simulator / API Adapter)"]
         P1["/ Beranda 3D<br/>Lazy Three.js (1 Bilik)"]
-        P2["/unit Digital Twin<br/>Lazy Three.js (6 Bilik)"]
-        P3["/dashboard Monitoring<br/>Murni 2D SVG (0 WebGL)"]
+        P2["/dashboard Monitoring<br/>Publik Read-Only 2D (0 WebGL)"]
+        P3["/login & /petugas<br/>Input Manual 2D (Admin/Petugas)"]
     end
 
     E1 -->|"HTTP POST JSON + X-API-Key"| API
     E2 -->|"HTTP POST JSON + X-API-Key"| API
+    P3 -->|"HTTP POST + Bearer / Sanctum"| API
     API --> DB
     DB --> API
     API -->|"HTTP GET Polling 5-10s"| CTX
@@ -75,15 +76,16 @@ d:/VsCode/KKN/
     ├── types/
     │   └── telemetry.ts                   # Kontrak tipe TypeScript 1:1 dengan MySQL/API
     ├── services/
-    │   ├── iotSimulator.ts                # Generator data 6 bilik + 3 titik warga & skenario
-    │   └── telemetryContext.tsx           # React Context state global & kontrol simulasi
+    │   ├── authContext.tsx                # Konteks autentikasi Admin/Petugas (siap Sanctum)
+    │   ├── iotSimulator.ts                # Generator data 6 bilik + 3 titik warga & log awal
+    │   └── telemetryContext.tsx           # React Context state global, input manual & riwayat
     ├── components/
     │   ├── layout/
-    │   │   ├── Navbar.tsx                 # Floating Glassmorphism Navbar responsif
+    │   │   ├── Navbar.tsx                 # Floating Pill Glassmorphism + Shrink-on-Scroll Navbar
     │   │   └── BlueprintDecor.tsx         # Dekorasi SVG grid, lingkaran & crosshair (+)
     │   ├── three/
     │   │   ├── ComposterBayMesh.tsx       # Geometri 3D monolitik 1 bilik + aktuator reaktif
-    │   │   ├── ScrollSceneCanvas.tsx      # Kanvas WebGL tunggal, cahaya studio & rig kamera
+    │   │   ├── ScrollSceneCanvas.tsx      # Kanvas WebGL tunggal, optimasi mobile & rig kamera
     │   │   ├── IoTHotspots.tsx            # 5 pin HTML 3D interaktif
     │   │   ├── motionConfig.ts            # Keyframe 5 tahap scroll & interpolasi smoothstep
     │   │   └── textures.ts                # Generator tekstur PBR prosedural (CanvasTexture)
@@ -92,15 +94,16 @@ d:/VsCode/KKN/
     │       └── DashboardCharts.tsx        # Bar perbandingan & grafik tren 7 hari (SVG)
     └── pages/
         ├── HomePage.tsx                   # / — 3D Scroll 1 Bilik (lazy-loaded)
-        ├── PlaceholderRoutePage.tsx       # /unit — Stub menuju Tahap 3 (6 Bilik 3D)
-        └── DashboardPage.tsx              # /dashboard — Monitoring 2D Job 4.02 (0 WebGL)
+        ├── DashboardPage.tsx              # /dashboard — Monitoring Publik Read-Only 2D (0 WebGL)
+        ├── LoginPage.tsx                  # /login — Login khusus Admin & Petugas (0 WebGL)
+        └── PetugasPage.tsx                # /petugas — Form Input Manual & Riwayat (0 WebGL)
 ```
 
 ### 3.2 Strategi *Code-Splitting* & Isolasi Bundle
 Pada `src/App.tsx` dan `vite.config.ts`, bundle dipisah melalui `React.lazy()` dan `manualChunks`:
-* **`index` (~15,6 kB gzip):** Router, `Navbar`, `DashboardPage` (2D), dan `TelemetryProvider`.
-* **`react-vendor` (~90,9 kB gzip):** `react`, `react-dom`, `react-router-dom`.
-* **`three-vendor` (~198,9 kB gzip):** `three`, `@react-three/fiber`, `@react-three/drei` — **hanya diunduh ketika pengguna membuka `/` atau `/unit`**. Pengunjung yang langsung membuka `/dashboard` tidak memuat library 3D sama sekali.
+* **`index`:** Router, `Navbar`, `DashboardPage`, `LoginPage`, `PetugasPage` (seluruhnya 2D), `AuthProvider`, dan `TelemetryProvider`.
+* **`react-vendor`:** `react`, `react-dom`, `react-router-dom`.
+* **`three-vendor`:** `three`, `@react-three/fiber`, `@react-three/drei` — **hanya diunduh ketika pengguna membuka `/`**. Pengunjung yang langsung membuka `/dashboard`, `/login`, atau `/petugas` tidak memuat library 3D sama sekali.
 
 ### 3.3 Desain Antarmuka Data TypeScript (`src/types/telemetry.ts`)
 Setiap perangkat direpresentasikan oleh interface `OrganicDeviceTelemetry`:
@@ -121,10 +124,14 @@ Untuk menghilangkan sambungan kotak tumpang tindih (*stacked rectangle seams*), 
 * **Ketinggian Kompos Dinamis:** Grup `compostPileRef` dipatok di lantai bilik (`y = 0,20`) dengan `scale.y` yang diinterpolasi halus mengikuti `capacity_percent` (`0.12 + (capacity_percent / 100) * 1.38`).
 * **Transisi Kaca Buram X-Ray:** Saat `frontOpacity < 0,45`, mesh beton solid memudar dan digantikan mesh `MeshPhysicalMaterial` semi-transparan (`#c3e3f7`, `opacity: 0.2`) dengan garis tepi biru-abu arsitektural.
 
-### 4.2 Koreografi Kamera & Responsif (`ScrollSceneCanvas.tsx` & `motionConfig.ts`)
-* Menggunakan **1 `WebGLRenderer`** (`dpr={[1, 2]}`, `fov: 30°`) dalam kontainer *sticky* `h-screen` di dalam trek scroll `440vh`.
+### 4.2 Koreografi Kamera, Responsif & Optimasi Mobile (`ScrollSceneCanvas.tsx`, `ComposterBayMesh.tsx`, & `motionConfig.ts`)
+* Menggunakan **1 `WebGLRenderer`** (`fov: 30°`) dalam kontainer *sticky* `h-screen` di dalam trek scroll `440vh`.
 * Posisi kamera diinterpolasi dengan `smoothstep` antar 6 *keyframe* (`0% → 100%`) lalu diredam via `THREE.MathUtils.lerp` di `useFrame` (otomatis mematikan *damping* saat `prefers-reduced-motion: reduce`).
 * **Adaptasi Mobile Potret (`aspect < 0,72`):** Skala jarak kamera mundur `1,88×` dengan sedikit geseran `lookAt.y + 0,06`, label dimensi CAD disembunyikan (`isCompactViewport`), dan overlay `HomePage.tsx` berubah ke **tata letak 3 zona vertikal** (Header + strip telemetri di atas, 3D bersih di tengah, dock `#1–#6` + CTA di bawah).
+* **Optimasi GPU Mobile (Tanpa Mengurangi Kualitas PC):**
+  * `<ContactShadows frames={1} />` dirender 1× saja untuk semua perangkat.
+  * `IntersectionObserver` menjeda `frameloop="never"` otomatis saat kanvas 3D berada di luar layar.
+  * Khusus layar mobile (`< 768px`): `dpr` dibatasi `[1, 1.25]` (`[0.85, 1]` saat `<PerformanceMonitor>` mendeteksi penurunan FPS / perangkat *low-end*), `shadow-mapSize` diturunkan ke `512×512` (PC tetap `2048×2048`), kaca X-Ray beralih ke `MeshStandardMaterial`, `<Edges>` difokuskan pada siluet utama, efek *glassmorphism* memakai `backdrop-blur-sm`, serta tersedia tombol **Mode Ringan (2D)** yang mengganti WebGL dengan gambar statis `komposter-isometric.jpg`.
 
 ### 4.3 Kompatibilitas Aset `.glb` Blender
 Jika di masa depan dibuat file `.glb` (kompresi Draco, `< 3 MB`) di `public/models/`, cukup pertahankan hirarki nama node (`ComposterBayRoot`, `FrontRosterWall`, `LidHingePivot`, `CompostInterior`, `AerationFanPivot`) agar seluruh animasi *scroll* dan interaksi data tetap berfungsi tanpa ubah logika kamera.
@@ -150,7 +157,17 @@ Seluruh tabel menggunakan prefix **`organic_`** agar aman berdampingan dengan ta
 ### 6.1 Entity Relationship Diagram (ERD)
 ```mermaid
 erDiagram
+    users ||--o{ organic_monitoring_logs : "input manual (created_by)"
     organic_devices ||--o{ organic_monitoring_logs : "memiliki banyak log"
+
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar password
+        enum role "admin | petugas"
+        timestamp created_at
+    }
 
     organic_devices {
         bigint id PK
@@ -172,6 +189,9 @@ erDiagram
         decimal weight_kg
         decimal height_cm
         decimal capacity_percent
+        enum input_source "iot | manual"
+        bigint created_by FK "nullable, null jika dari ESP32"
+        varchar notes "nullable"
         json extra_data "nullable (temp/moisture/gas opsional)"
         timestamp recorded_at
         timestamp created_at
@@ -179,6 +199,8 @@ erDiagram
 ```
 
 ### 6.2 DDL SQL Acuan (MySQL 8.0+)
+*(Catatan: Tabel `users` memakai tabel autentikasi standar Laravel milik tim Admin/Web dengan tambahan kolom `role ENUM('admin', 'petugas')`.)*
+
 ```sql
 CREATE TABLE organic_devices (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -201,38 +223,50 @@ CREATE TABLE organic_monitoring_logs (
     weight_kg DECIMAL(8,2) NOT NULL,
     height_cm DECIMAL(6,2) NOT NULL,
     capacity_percent DECIMAL(5,2) NOT NULL,
+    input_source ENUM('iot', 'manual') NOT NULL DEFAULT 'iot',
+    created_by BIGINT UNSIGNED NULL,
+    notes VARCHAR(255) NULL,
     extra_data JSON NULL,
     recorded_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_organic_logs_device
         FOREIGN KEY (device_id) REFERENCES organic_devices(id)
         ON DELETE CASCADE,
-    INDEX idx_device_recorded (device_id, recorded_at DESC)
+    CONSTRAINT fk_organic_logs_user
+        FOREIGN KEY (created_by) REFERENCES users(id)
+        ON DELETE SET NULL,
+    INDEX idx_device_recorded (device_id, recorded_at DESC),
+    INDEX idx_input_source (input_source)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
 ---
 
-## 7. Desain REST API & Alur Komunikasi (`1.02` — Acuan Tim Elektro)
+## 7. Desain REST API, Autentikasi & Alur Komunikasi (`1.02`)
 
-### 7.1 Sequence Diagram Pengiriman & Pemantauan Data
+### 7.1 Sequence Diagram Pengiriman IoT, Input Manual & Pemantauan Publik
 ```mermaid
 sequenceDiagram
     participant ESP as ESP32 (Tim Elektro)
-    participant API as Laravel REST API
+    participant PTG as Admin / Petugas
+    participant API as Laravel REST API + Sanctum
     participant DB as MySQL (2.03)
-    participant WEB as Web Dashboard / 3D
+    participant WEB as Web Publik (Tanpa Login)
 
-    ESP->>API: POST /api/iot/organic (X-API-Key + JSON weight_kg, height_cm)
-    API->>API: Validasi API Key, device_code, rentang angka
-    API->>DB: Lookup organic_devices (ambil max_height_cm)
-    API->>API: Hitung capacity_percent = clamp(height_cm / max_height_cm * 100)
-    API->>DB: INSERT organic_monitoring_logs
-    API-->>ESP: 201 Created { status: "ok", capacity_percent }
+    ESP->>API: POST /api/iot/organic (X-API-Key + JSON)
+    API->>DB: INSERT organic_monitoring_logs (input_source='iot', created_by=NULL)
+    API-->>ESP: 201 Created
 
-    loop Setiap 5-10 detik
+    PTG->>API: POST /api/auth/login (email, password)
+    API-->>PTG: 200 OK (Token Sanctum / Cookie + role)
+    PTG->>API: POST /api/organic/manual (device_code, weight_kg, height_cm, notes)
+    API->>API: Cek middleware auth + role(admin|petugas)
+    API->>DB: INSERT organic_monitoring_logs (input_source='manual', created_by=user.id)
+    API-->>PTG: 201 Created
+
+    loop Setiap 5-10 detik (Publik tanpa login)
         WEB->>API: GET /api/organic/latest
-        API->>DB: Query pembacaan terakhir per device + tren 7 hari
+        API->>DB: Query bacaan terakhir per device + tren 7 hari
         API-->>WEB: 200 OK { devices: [...] }
         WEB->>WEB: Update gauge, kartu, grafik & tinggi tumpukan 3D
     end
@@ -262,10 +296,29 @@ sequenceDiagram
   * `height_cm`: numerik, `0 <= height_cm <= 250` *(tinggi tumpukan dari dasar wadah; bila ultrasonik mengirim jarak kosong `distance_cm`, konversi menjadi `max_height_cm - distance_cm`)*.
   * `recorded_at`: opsional; bila kosong diisi `now()` server.
   * `extra_data`: opsional; objek JSON valid.
+  * Server otomatis mengisi `input_source = 'iot'` dan `created_by = null`.
 * **Kode Status:** `201 Created` (tersimpan), `401 Unauthorized` (API key salah), `422 Unprocessable Entity` (validasi field gagal), `429 Too Many Requests` (melebihi *rate limit*).
 
-#### B. `GET /api/organic/latest` *(Dipanggil oleh Web Monitoring)*
-* Mengembalikan daftar seluruh perangkat aktif (`tempat_penampungan` dan `lingkungan_warga`) beserta pembacaan terbaru, status kapasitas (`tersedia`, `hampir_penuh`, `penuh`, `kosong`), dan ringkasan tren 7 hari.
+#### B. Autentikasi Admin & Petugas (`/api/auth/*`)
+* `POST /api/auth/login` — menerima `email` dan `password`, mengembalikan profil user (`id`, `name`, `role`: `'admin' | 'petugas'`) + token/session Laravel Sanctum.
+* `POST /api/auth/logout` — mencabut token/session aktif.
+* `GET /api/auth/me` — mengecek sesi login aktif saat halaman `/petugas` dimuat ulang.
+
+#### C. `POST /api/organic/manual` *(Khusus Admin & Petugas Terautentikasi)*
+* **Middleware Wajib:** `auth:sanctum` + `role:admin,petugas` *(masyarakat / pengguna tanpa login ditolak dengan `401`/`403`)*.
+* **Request Body:**
+  ```json
+  {
+    "device_code": "WRG-TITIK-02",
+    "weight_kg": 24.5,
+    "height_cm": 38.0,
+    "notes": "Input manual petugas — sensor ultrasonic sedang dikalibrasi"
+  }
+  ```
+* **Perilaku Server:** Menghitung `capacity_percent` berdasarkan `max_height_cm` di `organic_devices`, lalu menyimpan ke `organic_monitoring_logs` dengan `input_source = 'manual'` dan `created_by = auth()->id()`.
+
+#### D. `GET /api/organic/latest` *(Publik — Dipanggil oleh Web Monitoring Tanpa Login)*
+* Mengembalikan daftar seluruh perangkat aktif (`tempat_penampungan` dan `lingkungan_warga`) beserta pembacaan terbaru, `input_source` (`'iot' | 'manual'`), status kapasitas (`tersedia`, `hampir_penuh`, `penuh`, `kosong`), dan ringkasan tren 7 hari.
 
 ---
 
@@ -273,8 +326,9 @@ sequenceDiagram
 
 | Aspek | Standar Implementasi |
 | :--- | :--- |
+| **Autentikasi & Otorisasi** | Masyarakat mengakses `/` dan `/dashboard` secara publik (*read-only*). Halaman `/petugas` dan endpoint `POST /api/organic/manual` dilindungi Laravel Sanctum + middleware role (`admin`, `petugas`). Password wajib di-hash (`bcrypt`/`argon2`). Validasi frontend tidak pernah dijadikan pengganti otorisasi backend. |
 | **Keamanan IoT & Secrets** | Endpoint `POST /api/iot/organic` wajib memverifikasi header `X-API-Key` dari `.env` (tidak pernah di-*hardcode* di repo) + *rate limit* (`throttle:60,1` per IP/device). File `.env` diblokir oleh `.gitignore`. |
 | **Keamanan Database** | Seluruh query memakai *Prepared Statement* / Laravel Eloquent (anti SQL Injection) dan validasi tipe ketat pada `weight_kg` serta `height_cm`. |
-| **Performa Web & Mobile** | 0 WebGL pada `/dashboard` (`React.lazy` + `manualChunks`), maksimal 1 *WebGLRenderer* pada `/` & `/unit`, partikel 3D ≤ 30 mesh, tekstur prosedural di-*cache* 1 kali. |
+| **Performa Web & Mobile** | 0 WebGL pada `/dashboard`, `/login`, & `/petugas` (`React.lazy` + `manualChunks`), maksimal 1 *WebGLRenderer* pada `/`, `<ContactShadows frames={1} />`, penyesuaian `dpr`/shadow khusus mobile, dan Mode Ringan 2D di layar HP. |
 | **Aksesibilitas & UI** | Kontras teks ≥ 4,5:1, status memadukan warna + ikon + teks, tombol mobile ≥ `44×44px`, mendukung `prefers-reduced-motion`, dan bebas warna ungu/violet. |
-| **Verifikasi Wajib** | 1) `npm run build` (`tsc -b && vite build`, exit code 0); 2) Uji responsif mobile (`390px`) & desktop (`1440px`); 3) Uji integrasi API `POST`/`GET` dengan Postman sebelum uji langsung bersama ESP32 tim Elektro. |
+| **Verifikasi Wajib** | 1) `npm run build` (`tsc -b && vite build`, exit code 0); 2) Uji responsif Mobile (`390px`) & desktop (`1440px`); 3) Uji integrasi API `POST`/`GET` dan penolakan `401`/`403` untuk akses non-petugas sebelum uji langsung bersama ESP32 tim Elektro. |

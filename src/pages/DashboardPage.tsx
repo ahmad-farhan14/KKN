@@ -4,26 +4,25 @@ import {
   AlertTriangle,
   ArrowRight,
   Box,
-  Check,
   CheckCircle2,
+  ClipboardEdit,
   Clock,
-  Code2,
-  Copy,
+  Cpu,
   Download,
   Home,
+  Lock,
   Pause,
   Play,
-  Plus,
-  RotateCcw,
   Scale,
   Search,
-  Trash2,
+  UserCheck,
   Wifi
 } from 'lucide-react';
+import { useAuth } from '../services/authContext';
 import { useTelemetry } from '../services/telemetryContext';
-import { buildElektroSamplePayload } from '../services/iotSimulator';
 import {
   CAPACITY_STATUS_LABELS,
+  INPUT_SOURCE_LABELS,
   SOURCE_LABELS,
   type CapacityStatus,
   type DeviceSourceType
@@ -62,25 +61,14 @@ function getStatusBadgeClasses(status: CapacityStatus): string {
 }
 
 export const DashboardPage: React.FC = () => {
-  const {
-    devices,
-    penampunganBays,
-    wargaPoints,
-    isRunning,
-    lastUpdated,
-    toggleRunning,
-    triggerScenario,
-    simulateWasteDeposit,
-    emptyDevice,
-    resetAllSimulation
-  } = useTelemetry();
+  const { user, isAuthenticated } = useAuth();
+  const { devices, penampunganBays, wargaPoints, isRunning, lastUpdated, toggleRunning } =
+    useTelemetry();
 
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCode, setSelectedCode] = useState<string>('TMP-BILIK-02');
-  const [showJsonModal, setShowJsonModal] = useState<boolean>(false);
-  const [copiedJson, setCopiedJson] = useState<boolean>(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   // Developer-only extras (job codes, raw extra_data, Elektro JSON) appear with /dashboard?dev=1
   const [searchParams] = useSearchParams();
@@ -149,11 +137,6 @@ export const DashboardPage: React.FC = () => {
     [devices, selectedCode]
   );
 
-  const sampleJsonText = useMemo(
-    () => JSON.stringify(buildElektroSamplePayload(selectedDevice), null, 2),
-    [selectedDevice]
-  );
-
   const handleExportCsv = () => {
     const headers = [
       'device_code',
@@ -165,6 +148,8 @@ export const DashboardPage: React.FC = () => {
       'max_height_cm',
       'capacity_percent',
       'status',
+      'input_source',
+      'recorded_by',
       'recorded_at'
     ];
     const rows = devices.map((d) =>
@@ -178,6 +163,8 @@ export const DashboardPage: React.FC = () => {
         d.max_height_cm,
         d.capacity_percent.toFixed(1),
         d.capacity_status,
+        d.input_source,
+        `"${d.last_recorded_by ?? ''}"`,
         d.recorded_at
       ].join(',')
     );
@@ -189,16 +176,6 @@ export const DashboardPage: React.FC = () => {
     a.download = `monitoring-organik-kkn-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  };
-
-  const handleCopyJson = async () => {
-    try {
-      await navigator.clipboard.writeText(sampleJsonText);
-      setCopiedJson(true);
-      window.setTimeout(() => setCopiedJson(false), 1800);
-    } catch {
-      // Clipboard API may be unavailable in restricted contexts
-    }
   };
 
   return (
@@ -665,16 +642,44 @@ export const DashboardPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Footer: Friendly Status Note + Last Updated Timestamp */}
+                    {/* Footer: Friendly Status Note + Input Source + Last Updated Timestamp */}
                     <div className="space-y-2 border-t border-blueprint/70 pt-3">
                       <p className="text-xs leading-relaxed text-ink-muted">{d.status_note}</p>
 
-                      {isPenampungan && (
-                        <p className="font-mono text-[10px] text-ink-muted">
-                          Suhu kompos {d.extra_data.compost_temp.toFixed(1)}°C · Kelembapan{' '}
-                          {d.extra_data.moisture.toFixed(0)}%
+                      {d.input_source === 'manual' && d.last_notes && (
+                        <p className="rounded-lg border border-forest/15 bg-ivory/80 px-2.5 py-1.5 text-[11px] leading-relaxed text-ink-muted">
+                          Catatan petugas: “{d.last_notes}”
                         </p>
                       )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] font-medium ${
+                            d.input_source === 'manual'
+                              ? 'bg-forest-mist text-forest'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {d.input_source === 'manual' ? (
+                            <UserCheck className="h-3 w-3" />
+                          ) : (
+                            <Cpu className="h-3 w-3" />
+                          )}
+                          <span>
+                            {INPUT_SOURCE_LABELS[d.input_source]}
+                            {d.input_source === 'manual' && d.last_recorded_by
+                              ? ` · ${d.last_recorded_by}`
+                              : ''}
+                          </span>
+                        </span>
+
+                        {isPenampungan && (
+                          <span className="font-mono text-[10px] text-ink-subtle">
+                            {d.extra_data.compost_temp.toFixed(1)}°C ·{' '}
+                            {d.extra_data.moisture.toFixed(0)}%
+                          </span>
+                        )}
+                      </div>
 
                       <div className="flex items-center justify-between pt-1 font-mono text-[10px] text-ink-muted">
                         {(() => {
@@ -719,97 +724,53 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* =============================================================== */}
-        {/* 6. SIMULATOR DEMO CONTROLS & API JSON INSPECTOR (Job 1.02)      */}
+        {/* 6. PORTAL INPUT PETUGAS & ADMIN (Public View Stays Read-Only)   */}
         {/* =============================================================== */}
-        {isDev && (
         <section
-          aria-label="Panel simulasi demo dan kontrak JSON tim Elektro"
-          className="rounded-2xl border border-blueprint bg-white p-5 shadow-sm"
+          aria-label="Portal input data manual untuk admin dan petugas"
+          className="rounded-2xl border border-blueprint bg-white p-5 shadow-sm sm:p-6"
         >
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-            <div>
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-forest">
-                PANEL UJI SIMULASI · SEBELUM ALAT ELEKTRO TERPASANG
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-forest">
+                <Lock className="h-3 w-3" />
+                <span>DASHBOARD PUBLIK (READ-ONLY) · PORTAL PETUGAS</span>
               </span>
-              <h2 className="mt-1 font-serif text-lg font-semibold text-ink">
-                Simulasikan perubahan berat &amp; ketinggian pada {selectedDevice.name} (
-                {selectedDevice.device_code})
+              <h2 className="mt-1.5 font-serif text-xl font-semibold text-ink">
+                Perlu mencatat data sampah organik secara manual?
               </h2>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                Halaman ini terbuka bagi masyarakat umum hanya untuk memantau kondisi komposter.
+                Pencatatan berat, ketinggian tumpukan, pengosongan bilik, dan inspeksi format JSON
+                API dilakukan melalui halaman khusus <strong className="font-semibold text-ink">Admin &amp; Petugas</strong>.
+              </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => simulateWasteDeposit(selectedDevice.device_code, 8)}
-                className="flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-forest/30 bg-forest-mist px-3 py-2 font-mono text-xs font-medium text-forest transition-colors hover:bg-forest hover:text-white"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>+8 kg Sampah</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => triggerScenario('warga_penuh', 'WRG-TITIK-02')}
-                className="flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 font-mono text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100"
-              >
-                <AlertTriangle className="h-3.5 w-3.5" />
-                <span>Simulasi RT 02 Penuh</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => emptyDevice(selectedDevice.device_code)}
-                className="flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-blueprint bg-canvas px-3 py-2 font-mono text-xs font-medium text-ink transition-colors hover:border-forest/50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Kosongkan Titik Ini</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={resetAllSimulation}
-                className="flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-blueprint bg-white px-3 py-2 font-mono text-xs text-ink-muted transition-colors hover:text-ink"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowJsonModal((v) => !v)}
-                aria-expanded={showJsonModal}
-                className="flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-forest-deep px-3.5 py-2 font-mono text-xs font-medium text-white transition-colors hover:bg-forest"
-              >
-                <Code2 className="h-3.5 w-3.5" />
-                <span>{showJsonModal ? 'Tutup JSON 1.02' : 'Format JSON Elektro (1.02)'}</span>
-              </button>
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+              {isAuthenticated && user ? (
+                <Link
+                  to="/petugas"
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl bg-forest-deep px-5 py-2.5 font-mono text-xs font-medium tracking-[0.12em] text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest"
+                >
+                  <ClipboardEdit className="h-4 w-4 text-forest-tint" />
+                  <span>BUKA PANEL INPUT ({user.role.toUpperCase()})</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : (
+                <Link
+                  to="/login"
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl bg-forest-deep px-5 py-2.5 font-mono text-xs font-medium tracking-[0.12em] text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest"
+                >
+                  <Lock className="h-3.5 w-3.5 text-forest-tint" />
+                  <span>LOGIN ADMIN / PETUGAS</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           </div>
-
-          {showJsonModal && (
-            <div className="mt-4 rounded-xl border border-blueprint bg-[#18221D] p-4 text-slate-100">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-                <span className="font-mono text-xs text-forest-sage">
-                  POST /api/iot/organic · Header: X-API-Key
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopyJson}
-                  className="flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 font-mono text-[11px] text-white transition-colors hover:bg-white/20"
-                >
-                  {copiedJson ? <Check className="h-3.5 w-3.5 text-forest-leaf" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copiedJson ? 'Tersalin' : 'Salin JSON'}</span>
-                </button>
-              </div>
-              <pre className="mt-3 overflow-x-auto font-mono text-xs leading-relaxed text-emerald-100">
-                {sampleJsonText}
-              </pre>
-            </div>
-          )}
         </section>
-        )}
 
-        {/* Footer link back to 3D views */}
+        {/* Footer links */}
         <footer className="flex flex-col items-start justify-between gap-3 border-t border-blueprint pt-6 font-mono text-xs text-ink-muted sm:flex-row sm:items-center">
           <span>
             Komposter Pintar KKN · Dashboard Monitoring Sampah Organik
@@ -817,6 +778,13 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center gap-5">
             <Link to="/" className="inline-flex items-center gap-1 transition-colors hover:text-forest">
               <span>Beranda</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+            <Link
+              to="/petugas"
+              className="inline-flex items-center gap-1 transition-colors hover:text-forest"
+            >
+              <span>Input Petugas</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
           </div>

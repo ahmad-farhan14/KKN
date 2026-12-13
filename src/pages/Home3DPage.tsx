@@ -105,7 +105,7 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
       <button
         type="button"
         onClick={onExit3D}
-        className="fixed bottom-4 right-4 z-40 flex min-h-[44px] items-center gap-2 rounded-full border border-forest/30 bg-white/90 px-4 py-2 font-mono text-xs tracking-[0.12em] text-forest shadow-lg backdrop-blur-md transition-colors hover:bg-forest-mist"
+        className="fixed bottom-4 right-4 z-40 hidden min-h-[44px] items-center lg:flex gap-2 rounded-full border border-forest/30 bg-white/90 px-4 py-2 font-mono text-xs tracking-[0.12em] text-forest shadow-lg backdrop-blur-md transition-colors hover:bg-forest-mist"
       >
         <Zap className="h-3.5 w-3.5" />
         <span>MATIKAN 3D (MODE RINGAN)</span>
@@ -123,16 +123,18 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
 
           {/* Centered Persistent Three.js SketchUp Maquette Canvas */}
           <div className="absolute inset-0 z-10 pt-16">
-            <ScrollSceneCanvas
-              bay={selectedBay}
-              scrollProgressRef={scrollProgressRef}
-              pinsOpacity={sampled.pinsOpacity}
-              dimsOpacity={sampled.dimsOpacity}
-              showSketchEdges={showSketchEdges}
-              xrayEnabled={xrayEnabled}
-              activePin={activePin}
-              onSelectPin={setActivePin}
-            />
+            {(
+              <ScrollSceneCanvas
+                bay={selectedBay}
+                scrollProgressRef={scrollProgressRef}
+                pinsOpacity={sampled.pinsOpacity}
+                dimsOpacity={sampled.dimsOpacity}
+                showSketchEdges={showSketchEdges}
+                xrayEnabled={xrayEnabled}
+                activePin={activePin}
+                onSelectPin={setActivePin}
+              />
+            )}
           </div>
 
           {/* STAGE 1 OVERLAY: Clean 3-Zone Mobile Layout + Desktop Ref #4 Layout */}
@@ -157,13 +159,19 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
                     KOMPOSTER <span className="italic font-normal text-forest">PINTAR</span>
                   </h1>
                 </div>
-                <span className="shrink-0 rounded-full border border-forest/20 bg-white/85 px-2.5 py-1 font-mono text-[10px] font-semibold text-forest shadow-sm backdrop-blur-md">
-                  6 BILIK · 3 WARGA
-                </span>
+                <button
+                  type="button"
+                  onClick={onExit3D}
+                  className="flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-full border border-forest/25 bg-white/92 px-2.5 py-1 font-mono text-[10px] font-semibold text-forest shadow-sm transition-colors hover:bg-forest-mist"
+                  title="Matikan 3D dan kembali ke tampilan ringan"
+                >
+                  <Zap className="h-3 w-3" />
+                  <span>MODE RINGAN</span>
+                </button>
               </div>
 
-              {/* Compact Frosted Live Telemetry Strip for Mobile */}
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-white/80 bg-white/82 px-3 py-2 shadow-sm ring-1 ring-forest/10 backdrop-blur-md">
+              {/* Compact Light-Blur Live Telemetry Strip for Mobile */}
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-white/80 bg-white/92 px-3 py-2 shadow-sm ring-1 ring-forest/10 backdrop-blur-sm">
                 <div className="flex items-center gap-1.5">
                   <span
                     className={`h-2 w-2 rounded-full ${getStatusDotClass(selectedBay.capacity_status)}`}
@@ -317,7 +325,7 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
               <div className="pointer-events-auto flex w-full flex-col items-center gap-2.5 lg:w-auto">
                 {/* Mobile Bay Selector Pills docked cleanly below 3D (Zero overlap!) */}
                 <div
-                  className="grid w-full max-w-sm grid-cols-6 gap-1.5 rounded-xl border border-white/80 bg-white/80 p-1.5 shadow-sm ring-1 ring-forest/10 backdrop-blur-md lg:hidden"
+                  className="grid w-full max-w-sm grid-cols-6 gap-1.5 rounded-xl border border-white/80 bg-white/92 p-1.5 shadow-sm ring-1 ring-forest/10 backdrop-blur-sm lg:hidden"
                   role="group"
                   aria-label="Pilih bilik komposter mobile"
                 >
@@ -356,7 +364,7 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
                   </button>
                   <Link
                     to="/dashboard"
-                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-forest/30 bg-white/88 px-4 py-2.5 font-mono text-[11px] font-medium tracking-[0.1em] text-forest backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-forest hover:bg-white sm:text-xs"
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-forest/30 bg-white/92 px-4 py-2.5 font-mono text-[11px] font-medium tracking-[0.1em] text-forest backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-forest hover:bg-white sm:bg-white/88 sm:text-xs sm:backdrop-blur-md"
                   >
                     <span>DASHBOARD 2D</span>
                   </Link>
@@ -388,7 +396,7 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
             }}
             className="pointer-events-none absolute inset-x-0 bottom-3 z-20 mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-2 px-4 transition-opacity duration-200 sm:bottom-5 sm:flex-row sm:items-end sm:gap-3 sm:px-8 lg:px-12"
           >
-            <div className="bracket-box pointer-events-auto w-full max-w-md rounded-sm bg-white/84 shadow-[0_10px_30px_rgba(24,34,29,0.08)] backdrop-blur-xl">
+            <div className="bracket-box pointer-events-auto w-full max-w-md rounded-sm bg-white/92 shadow-[0_10px_30px_rgba(24,34,29,0.08)] backdrop-blur-sm sm:bg-white/84 sm:backdrop-blur-xl">
               <div className="bracket-inner p-3 sm:p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blueprint pb-1.5 sm:pb-2">
                   <div className="flex items-center gap-2">
@@ -455,7 +463,7 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
             </div>
 
             {showSimulatorCard && (
-              <div className="bracket-box pointer-events-auto w-full max-w-sm rounded-sm bg-white/84 shadow-[0_10px_30px_rgba(24,34,29,0.08)] backdrop-blur-xl">
+              <div className="bracket-box pointer-events-auto w-full max-w-sm rounded-sm bg-white/92 shadow-[0_10px_30px_rgba(24,34,29,0.08)] backdrop-blur-sm sm:bg-white/84 sm:backdrop-blur-xl">
                 <div className="bracket-inner p-3 sm:p-4">
                   <div className="flex items-center justify-between border-b border-blueprint pb-2">
                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-forest">
@@ -578,6 +586,12 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
                 <span>BUKA DASHBOARD 2D</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
+              <Link
+                to="/petugas"
+                className="flex min-h-[44px] items-center gap-2 rounded-xl border border-forest/35 bg-white px-5 py-2.5 font-mono text-xs tracking-[0.14em] text-forest transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest-mist"
+              >
+                <span>INPUT PETUGAS</span>
+              </Link>
             </div>
           </div>
 
@@ -692,6 +706,9 @@ export const Home3DPage: React.FC<Home3DPageProps> = ({ onExit3D }) => {
           <div className="flex items-center gap-6">
             <Link to="/dashboard" className="transition-colors hover:text-forest">
               DASHBOARD 2D
+            </Link>
+            <Link to="/petugas" className="transition-colors hover:text-forest">
+              INPUT PETUGAS
             </Link>
           </div>
         </div>

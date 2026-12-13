@@ -201,9 +201,14 @@ export const HomePage: React.FC = () => {
       <footer className="border-t border-blueprint bg-canvas py-8">
         <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-5 font-mono text-xs text-ink-muted sm:flex-row sm:items-center sm:px-8 lg:px-12">
           <span>Proyek KKN — Monitoring IoT Sampah Organik (6 Bilik + Lingkungan Warga)</span>
-          <Link to="/dashboard" className="transition-colors hover:text-forest">
-            DASHBOARD
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link to="/dashboard" className="transition-colors hover:text-forest">
+              DASHBOARD 2D
+            </Link>
+            <Link to="/petugas" className="transition-colors hover:text-forest">
+              INPUT PETUGAS
+            </Link>
+          </div>
         </div>
       </footer>
     </main>

@@ -13,6 +13,7 @@ interface ComposterBayMeshProps {
   pinsOpacity: number;
   dimsOpacity: number;
   isCompactViewport: boolean;
+  isMobilePerf: boolean;
   showSketchEdges: boolean;
   xrayEnabled: boolean;
   activePin: string | null;
@@ -133,6 +134,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
   pinsOpacity,
   dimsOpacity,
   isCompactViewport,
+  isMobilePerf,
   showSketchEdges,
   xrayEnabled,
   activePin,
@@ -144,38 +146,36 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
   const topRimGeo = useMemo(() => createSeamlessTopRimGeometry(), []);
 
   const ex = bay.extra_data;
+  const showDetailEdges = showSketchEdges && !isMobilePerf;
 
   const lidPivotRef = useRef<THREE.Group>(null);
   const compostPileRef = useRef<THREE.Group>(null);
   const fanBladesRef = useRef<THREE.Group>(null);
   const fanSpeedRef = useRef<number>(ex.fan_on ? 9 : 0);
   const frontSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const frontGlassMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const frontSolidMeshRef = useRef<THREE.Mesh>(null);
   const frontGlassMeshRef = useRef<THREE.Mesh>(null);
   const thermalGlowRef = useRef<THREE.PointLight>(null);
   const mistGroupRef = useRef<THREE.Group>(null);
   const vaporGroupRef = useRef<THREE.Group>(null);
 
-  const mistSeeds = useMemo(
-    () =>
-      Array.from({ length: 16 }, (_, i) => ({
-        phase: i / 16,
-        ox: Math.cos(i * 2.1) * 0.14,
-        oz: Math.sin(i * 1.7) * 0.14
-      })),
-    []
-  );
+  const mistSeeds = useMemo(() => {
+    const count = isMobilePerf ? 8 : 16;
+    return Array.from({ length: count }, (_, i) => ({
+      phase: i / count,
+      ox: Math.cos(i * 2.1) * 0.14,
+      oz: Math.sin(i * 1.7) * 0.14
+    }));
+  }, [isMobilePerf]);
 
-  const vaporSeeds = useMemo(
-    () =>
-      Array.from({ length: 10 }, (_, i) => ({
-        phase: i / 10,
-        x: -0.28 + (i % 5) * 0.14,
-        z: -0.14 + Math.floor(i / 5) * 0.22
-      })),
-    []
-  );
+  const vaporSeeds = useMemo(() => {
+    const count = isMobilePerf ? 5 : 10;
+    return Array.from({ length: count }, (_, i) => ({
+      phase: i / count,
+      x: -0.28 + (i % 5) * 0.14,
+      z: -0.14 + Math.floor(i / 5) * 0.22
+    }));
+  }, [isMobilePerf]);
 
   const thermalColor = useMemo(() => {
     if (bay.capacity_percent >= 90) return '#dc2626';
@@ -218,11 +218,12 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
       frontSolidMatRef.current.opacity = THREE.MathUtils.clamp((targetAlpha - 0.2) / 0.8, 0, 1);
       frontSolidMatRef.current.transparent = frontSolidMatRef.current.opacity < 0.99;
     }
-    if (frontGlassMeshRef.current && frontGlassMatRef.current) {
+    if (frontGlassMeshRef.current) {
       frontGlassMeshRef.current.visible = isGlassMode;
-      frontGlassMatRef.current.opacity = THREE.MathUtils.lerp(
-        frontGlassMatRef.current.opacity,
-        isGlassMode ? 0.2 : 0,
+      const mat = frontGlassMeshRef.current.material as THREE.MeshStandardMaterial;
+      mat.opacity = THREE.MathUtils.lerp(
+        mat.opacity,
+        isGlassMode ? (isMobilePerf ? 0.22 : 0.2) : 0,
         Math.min(1, dt * 8)
       );
     }
@@ -287,7 +288,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
         <mesh position={[0, 0.004, 0.76]} receiveShadow>
           <boxGeometry args={[2.12, 0.008, 0.36]} />
           <meshStandardMaterial map={textures.walkwayMap} roughness={0.92} />
-          {showSketchEdges && <Edges threshold={20} color="#94a3b8" />}
+          {showDetailEdges && <Edges threshold={20} color="#94a3b8" />}
         </mesh>
 
         <group position={[0, 0.64, -0.74]}>
@@ -369,15 +370,25 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
         </mesh>
 
         <mesh ref={frontGlassMeshRef} geometry={frontWallGeo} visible={false}>
-          <meshPhysicalMaterial
-            ref={frontGlassMatRef}
-            color="#c3e3f7"
-            transparent
-            opacity={0.2}
-            roughness={0.2}
-            metalness={0.05}
-            depthWrite={false}
-          />
+          {isMobilePerf ? (
+            <meshStandardMaterial
+              color="#c3e3f7"
+              transparent
+              opacity={0.22}
+              roughness={0.25}
+              metalness={0.05}
+              depthWrite={false}
+            />
+          ) : (
+            <meshPhysicalMaterial
+              color="#c3e3f7"
+              transparent
+              opacity={0.2}
+              roughness={0.2}
+              metalness={0.05}
+              depthWrite={false}
+            />
+          )}
           {showSketchEdges && <Edges threshold={18} color={EDGE_GLASS} />}
         </mesh>
       </group>
@@ -395,23 +406,23 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh position={[0, 0.07, -0.02]} receiveShadow>
             <boxGeometry args={[1.02, 0.14, 0.85]} />
             <meshStandardMaterial color="#463120" roughness={0.96} />
-            {showSketchEdges && <Edges threshold={25} color="#2f2014" />}
+            {showDetailEdges && <Edges threshold={25} color="#2f2014" />}
           </mesh>
           <mesh position={[0, 0.2, -0.025]} castShadow receiveShadow>
             <boxGeometry args={[1.0, 0.13, 0.82]} />
             <meshStandardMaterial
               map={textures.compostMap}
-              bumpMap={textures.compostBump}
+              bumpMap={isMobilePerf ? undefined : textures.compostBump}
               bumpScale={0.022}
               roughness={0.95}
             />
-            {showSketchEdges && <Edges threshold={25} color="#3b2919" />}
+            {showDetailEdges && <Edges threshold={25} color="#3b2919" />}
           </mesh>
           <mesh position={[0, 0.3, -0.03]} castShadow receiveShadow>
             <boxGeometry args={[0.92, 0.08, 0.74]} />
             <meshStandardMaterial
               map={textures.compostMap}
-              bumpMap={textures.compostBump}
+              bumpMap={isMobilePerf ? undefined : textures.compostBump}
               bumpScale={0.026}
               color="#a98a64"
               roughness={0.95}
@@ -427,21 +438,23 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           </mesh>
         </group>
 
-        <pointLight
-          ref={thermalGlowRef}
-          position={[0.02, 0.62, -0.05]}
-          color={thermalColor}
-          intensity={0.62}
-          distance={1.3}
-          decay={2}
-        />
+        {!isMobilePerf && (
+          <pointLight
+            ref={thermalGlowRef}
+            position={[0.02, 0.62, -0.05]}
+            color={thermalColor}
+            intensity={0.62}
+            distance={1.3}
+            decay={2}
+          />
+        )}
 
         {/* Waterproof IP65 ESP32 Enclosure */}
         <group name="IoTControlBox" position={[0.34, 0.75, -0.4]}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[0.24, 0.16, 0.09]} />
             <meshStandardMaterial color="#f1f5f9" roughness={0.48} metalness={0.08} />
-            {showSketchEdges && <Edges threshold={18} color={EDGE_DARK} />}
+            {showDetailEdges && <Edges threshold={18} color={EDGE_DARK} />}
           </mesh>
           <mesh position={[-0.02, 0.01, 0.047]}>
             <boxGeometry args={[0.11, 0.055, 0.006]} />
@@ -486,7 +499,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh position={[0, 0.22, 0]} castShadow>
             <boxGeometry args={[0.11, 0.036, 0.055]} />
             <meshStandardMaterial color="#0369a1" roughness={0.4} metalness={0.35} />
-            {showSketchEdges && <Edges threshold={18} color="#0c4a6e" />}
+            {showDetailEdges && <Edges threshold={18} color="#0c4a6e" />}
           </mesh>
           <mesh position={[-0.026, 0.195, 0]}>
             <cylinderGeometry args={[0.016, 0.016, 0.018, 12]} />
@@ -507,7 +520,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh castShadow>
             <boxGeometry args={[0.14, 0.03, 0.14]} />
             <meshStandardMaterial color="#3f6b3a" roughness={0.45} metalness={0.3} />
-            {showSketchEdges && <Edges threshold={18} color={EDGE_GREEN} />}
+            {showDetailEdges && <Edges threshold={18} color={EDGE_GREEN} />}
           </mesh>
         </group>
 
@@ -516,12 +529,12 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh castShadow>
             <boxGeometry args={[0.085, 0.07, 0.075]} />
             <meshStandardMaterial color="#b45309" roughness={0.45} metalness={0.25} />
-            {showSketchEdges && <Edges threshold={18} color="#451a03" />}
+            {showDetailEdges && <Edges threshold={18} color="#451a03" />}
           </mesh>
           <mesh position={[0, -0.055, 0]} castShadow>
             <cylinderGeometry args={[0.028, 0.028, 0.05, 14]} />
             <meshStandardMaterial color="#d4dce3" roughness={0.35} metalness={0.75} />
-            {showSketchEdges && <Edges threshold={25} color="#475569" />}
+            {showDetailEdges && <Edges threshold={25} color="#475569" />}
           </mesh>
         </group>
 
@@ -530,7 +543,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh castShadow>
             <boxGeometry args={[0.07, 0.21, 0.21]} />
             <meshStandardMaterial color="#334155" roughness={0.5} metalness={0.3} />
-            {showSketchEdges && <Edges threshold={18} color="#0f172a" />}
+            {showDetailEdges && <Edges threshold={18} color="#0f172a" />}
           </mesh>
           <mesh position={[0.036, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.082, 0.082, 0.012, 20]} />
@@ -567,7 +580,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh position={[0.25, 0.815, 0.12]} castShadow>
             <cylinderGeometry args={[0.018, 0.024, 0.045, 10]} />
             <meshStandardMaterial color="#d97706" roughness={0.35} metalness={0.7} />
-            {showSketchEdges && <Edges threshold={20} color="#78350f" />}
+            {showDetailEdges && <Edges threshold={20} color="#78350f" />}
           </mesh>
         </group>
 
@@ -597,12 +610,12 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
         <mesh position={[-0.38, 0.968, -0.505]} rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.022, 0.022, 0.11, 12]} />
           <meshStandardMaterial color="#336e35" roughness={0.45} metalness={0.45} />
-          {showSketchEdges && <Edges threshold={25} color={EDGE_GREEN} />}
+          {showDetailEdges && <Edges threshold={25} color={EDGE_GREEN} />}
         </mesh>
         <mesh position={[0.38, 0.968, -0.505]} rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.022, 0.022, 0.11, 12]} />
           <meshStandardMaterial color="#336e35" roughness={0.45} metalness={0.45} />
-          {showSketchEdges && <Edges threshold={25} color={EDGE_GREEN} />}
+          {showDetailEdges && <Edges threshold={25} color={EDGE_GREEN} />}
         </mesh>
       </group>
 
@@ -611,7 +624,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <boxGeometry args={[1.18, 0.044, 1.04]} />
           <meshStandardMaterial
             map={textures.greenSteelMap}
-            bumpMap={textures.greenSteelBump}
+            bumpMap={isMobilePerf ? undefined : textures.greenSteelBump}
             bumpScale={0.004}
             roughness={0.56}
             metalness={0.18}
@@ -641,7 +654,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh position={[0, 0.018, 0.12]} castShadow>
             <boxGeometry args={[0.09, 0.016, 0.024]} />
             <meshStandardMaterial color="#2c632e" roughness={0.48} metalness={0.4} />
-            {showSketchEdges && <Edges threshold={18} color={EDGE_GREEN} />}
+            {showDetailEdges && <Edges threshold={18} color={EDGE_GREEN} />}
           </mesh>
         </group>
 
@@ -649,7 +662,7 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh castShadow>
             <boxGeometry args={[0.25, 0.018, 0.022]} />
             <meshStandardMaterial color="#347536" roughness={0.42} metalness={0.45} />
-            {showSketchEdges && <Edges threshold={18} color={EDGE_GREEN} />}
+            {showDetailEdges && <Edges threshold={18} color={EDGE_GREEN} />}
           </mesh>
           <mesh position={[-0.11, 0, -0.018]}>
             <boxGeometry args={[0.018, 0.018, 0.036]} />
@@ -665,22 +678,22 @@ export const ComposterBayMesh: React.FC<ComposterBayMeshProps> = ({
           <mesh position={[-0.34, 0, 0]} castShadow>
             <boxGeometry args={[0.036, 0.026, 0.94]} />
             <meshStandardMaterial color="#3d863f" roughness={0.55} metalness={0.32} />
-            {showSketchEdges && <Edges threshold={18} color={EDGE_GREEN} />}
+            {showDetailEdges && <Edges threshold={18} color={EDGE_GREEN} />}
           </mesh>
           <mesh position={[0.34, 0, 0]} castShadow>
             <boxGeometry args={[0.036, 0.026, 0.94]} />
             <meshStandardMaterial color="#3d863f" roughness={0.55} metalness={0.32} />
-            {showSketchEdges && <Edges threshold={18} color={EDGE_GREEN} />}
+            {showDetailEdges && <Edges threshold={18} color={EDGE_GREEN} />}
           </mesh>
           <mesh position={[0, 0, -0.22]} castShadow>
             <boxGeometry args={[0.68, 0.024, 0.034]} />
             <meshStandardMaterial color="#3d863f" roughness={0.55} metalness={0.32} />
-            {showSketchEdges && <Edges threshold={18} color={EDGE_GREEN} />}
+            {showDetailEdges && <Edges threshold={18} color={EDGE_GREEN} />}
           </mesh>
           <mesh position={[0, 0, 0.22]} castShadow>
             <boxGeometry args={[0.68, 0.024, 0.034]} />
             <meshStandardMaterial color="#3d863f" roughness={0.55} metalness={0.32} />
-            {showSketchEdges && <Edges threshold={18} color={EDGE_GREEN} />}
+            {showDetailEdges && <Edges threshold={18} color={EDGE_GREEN} />}
           </mesh>
         </group>
       </group>

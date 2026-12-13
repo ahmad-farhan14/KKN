@@ -4,6 +4,17 @@ export type CapacityStatus = 'tersedia' | 'hampir_penuh' | 'penuh' | 'kosong';
 
 export type CompostPhase = 'mesophilic' | 'thermophilic' | 'maturation' | 'idle';
 
+export type InputSource = 'iot' | 'manual';
+
+export type UserRole = 'admin' | 'petugas';
+
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+}
+
 export type SimulatorScenario =
   | 'optimal_thermophilic'
   | 'dry_media'
@@ -31,9 +42,23 @@ export interface TelemetryHistoryPoint {
   capacity_percent: number;
 }
 
+export interface MonitoringLogEntry {
+  id: string;
+  device_code: string;
+  device_name: string;
+  source_type: DeviceSourceType;
+  weight_kg: number;
+  height_cm: number;
+  capacity_percent: number;
+  input_source: InputSource;
+  recorded_by: string | null;
+  notes: string | null;
+  recorded_at: string;
+}
+
 /**
- * Unified telemetry contract aligned 1:1 with docs/PRD.md (Jobs 1.02, 2.03, 4.02).
- * Mandatory fields: device_code, source_type, weight_kg, height_cm, capacity_percent, recorded_at.
+ * Unified telemetry contract aligned 1:1 with docs/PRD.md & docs/SDD.md (Jobs 1.02, 2.03, 4.02).
+ * Mandatory fields: device_code, source_type, weight_kg, height_cm, capacity_percent, input_source, recorded_at.
  * Optional hardware additions live in extra_data without requiring MySQL schema rewrites.
  */
 export interface OrganicDeviceTelemetry {
@@ -50,6 +75,9 @@ export interface OrganicDeviceTelemetry {
   capacity_percent: number;
   capacity_status: CapacityStatus;
   status_note: string;
+  input_source: InputSource;
+  last_recorded_by: string | null;
+  last_notes: string | null;
   lid_open: boolean;
   online: boolean;
   recorded_at: string;
@@ -67,6 +95,11 @@ export const CAPACITY_STATUS_LABELS: Record<CapacityStatus, string> = {
   hampir_penuh: 'Hampir Penuh',
   penuh: 'Penuh',
   kosong: 'Kosong'
+};
+
+export const INPUT_SOURCE_LABELS: Record<InputSource, string> = {
+  iot: 'Sensor IoT',
+  manual: 'Input Petugas'
 };
 
 export const PHASE_LABELS: Record<CompostPhase, string> = {

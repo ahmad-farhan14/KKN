@@ -340,6 +340,12 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
       height_cm: seed.height_cm,
       capacity_percent,
       ...status,
+      input_source: (seed.device_code === 'WRG-TITIK-02' ? 'manual' : 'iot') as 'iot' | 'manual',
+      last_recorded_by: seed.device_code === 'WRG-TITIK-02' ? 'Petugas Lapangan 01' : null,
+      last_notes:
+        seed.device_code === 'WRG-TITIK-02'
+          ? 'Pengecekan rutin wadah warga RT 02 sebelum pengangkutan'
+          : null,
       lid_open: seed.lid_open,
       online: true,
       recorded_at: now,
@@ -349,7 +355,57 @@ export function createInitialDevices(): OrganicDeviceTelemetry[] {
   });
 }
 
+export function createInitialLogs(devices: OrganicDeviceTelemetry[]) {
+  const now = Date.now();
+  return [
+    {
+      id: 'log-init-1',
+      device_code: devices[1].device_code,
+      device_name: devices[1].name,
+      source_type: devices[1].source_type,
+      weight_kg: devices[1].weight_kg,
+      height_cm: devices[1].height_cm,
+      capacity_percent: devices[1].capacity_percent,
+      input_source: 'iot' as const,
+      recorded_by: null,
+      notes: 'Pembaruan otomatis sensor ESP32',
+      recorded_at: new Date(now - 45_000).toISOString()
+    },
+    {
+      id: 'log-init-2',
+      device_code: devices[7].device_code,
+      device_name: devices[7].name,
+      source_type: devices[7].source_type,
+      weight_kg: devices[7].weight_kg,
+      height_cm: devices[7].height_cm,
+      capacity_percent: devices[7].capacity_percent,
+      input_source: 'manual' as const,
+      recorded_by: 'Petugas Lapangan 01',
+      notes: 'Pengecekan rutin wadah warga RT 02 sebelum pengangkutan',
+      recorded_at: new Date(now - 6 * 60_000).toISOString()
+    },
+    {
+      id: 'log-init-3',
+      device_code: devices[3].device_code,
+      device_name: devices[3].name,
+      source_type: devices[3].source_type,
+      weight_kg: devices[3].weight_kg,
+      height_cm: devices[3].height_cm,
+      capacity_percent: devices[3].capacity_percent,
+      input_source: 'iot' as const,
+      recorded_by: null,
+      notes: 'Peringatan kapasitas mendekati penuh',
+      recorded_at: new Date(now - 14 * 60_000).toISOString()
+    }
+  ];
+}
+
 export function stepDeviceTelemetry(device: OrganicDeviceTelemetry): OrganicDeviceTelemetry {
+  // Preserve officer manual readings without random sensor jitter
+  if (device.input_source === 'manual') {
+    return device;
+  }
+
   const now = new Date().toISOString();
   if (device.capacity_status === 'kosong') {
     return { ...device, recorded_at: now };
@@ -553,6 +609,7 @@ export function buildElektroSamplePayload(device: OrganicDeviceTelemetry): Recor
     device_code: device.device_code,
     weight_kg: device.weight_kg,
     height_cm: device.height_cm,
+    input_source: device.input_source,
     recorded_at: device.recorded_at,
     extra_data: {
       temp_c: device.extra_data.compost_temp,
