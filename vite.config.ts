@@ -11,6 +11,11 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Without this, Vite's dynamic-import helper lands in three-vendor and the main
+          // bundle statically imports it, so every page would download Three.js.
+          if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill')) {
+            return 'react-vendor';
+          }
           if (id.includes('node_modules/three') || id.includes('@react-three')) {
             return 'three-vendor';
           }
