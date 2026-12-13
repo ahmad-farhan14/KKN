@@ -11,6 +11,11 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Keep Vite's dynamic-import helper out of the 3D chunk, otherwise the main
+          // bundle statically imports three-vendor and 3D downloads on every page load.
+          if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill')) {
+            return 'react-vendor';
+          }
           if (id.includes('node_modules/three') || id.includes('@react-three')) {
             return 'three-vendor';
           }
