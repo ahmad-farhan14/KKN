@@ -29,7 +29,6 @@ import {
   type DeviceSourceType
 } from '../types/telemetry';
 import { CapacityGauge } from '../components/dashboard/CapacityGauge';
-import { CapacityComparisonChart, DeviceTrendChart } from '../components/dashboard/DashboardCharts';
 
 type SourceFilter = 'all' | DeviceSourceType;
 type BlockFilter = 'all' | BayBlock;
@@ -68,7 +67,6 @@ export const DashboardPage: React.FC = () => {
   const [blockFilter, setBlockFilter] = useState<BlockFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCode, setSelectedCode] = useState<string>('TMP-BILIK-02');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -138,11 +136,6 @@ export const DashboardPage: React.FC = () => {
       return true;
     });
   }, [devices, sourceFilter, blockFilter, statusFilter, searchQuery]);
-
-  const selectedDevice = useMemo(
-    () => devices.find((d) => d.device_code === selectedCode) ?? devices[0],
-    [devices, selectedCode]
-  );
 
   const handleExportCsv = () => {
     const headers = [
@@ -611,17 +604,11 @@ export const DashboardPage: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filteredDevices.map((d) => {
-                const isSelected = d.device_code === selectedDevice.device_code;
                 const isPenampungan = d.source_type === 'tempat_penampungan';
                 return (
                   <article
                     key={d.device_code}
-                    onClick={() => setSelectedCode(d.device_code)}
-                    className={`flex cursor-pointer flex-col justify-between rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 ${
-                      isSelected
-                        ? 'border-forest ring-2 ring-forest/20'
-                        : 'border-blueprint hover:border-forest/45'
-                    }`}
+                    className="flex flex-col justify-between rounded-2xl border border-blueprint bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-forest/45"
                   >
                     {/* Header: Source Badge + Block + Status */}
                     <div>
@@ -749,9 +736,12 @@ export const DashboardPage: React.FC = () => {
                           Diperbarui {formatRelativeSeconds(d.recorded_at, nowMs)} ·{' '}
                           {formatTimeWib(d.recorded_at)} WIB
                         </span>
-                        <span className="font-semibold text-forest">
-                          {isSelected ? 'Grafik Aktif' : 'Lihat Tren →'}
-                        </span>
+                        <Link
+                          to={`/tren?device=${encodeURIComponent(d.device_code)}`}
+                          className="font-semibold text-forest hover:underline"
+                        >
+                          Lihat Tren →
+                        </Link>
                       </div>
                     </div>
                   </article>
@@ -760,18 +750,6 @@ export const DashboardPage: React.FC = () => {
             </div>
           )}
         </section>
-
-        {/* =============================================================== */}
-        {/* 5. 2D ANALYTICS CHARTS (Pure Lightweight SVG, Zero WebGL!)      */}
-        {/* =============================================================== */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <CapacityComparisonChart
-            devices={filteredDevices}
-            selectedCode={selectedDevice.device_code}
-            onSelectDevice={setSelectedCode}
-          />
-          <DeviceTrendChart device={selectedDevice} />
-        </div>
 
         {/* =============================================================== */}
         {/* 6. PORTAL INPUT PETUGAS & ADMIN (Public View Stays Read-Only)   */}

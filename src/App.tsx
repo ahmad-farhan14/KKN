@@ -9,6 +9,9 @@ import { AnorganikPage } from './pages/AnorganikPage';
 import { LoginPage } from './pages/LoginPage';
 import { PetugasPage } from './pages/PetugasPage';
 
+// The Tren page (tabs + RT/RW analysis) is loaded on demand.
+const TrenPage = lazy(() => import('./pages/TrenPage').then((mod) => ({ default: mod.TrenPage })));
+
 // Code-split the Three.js 3D homepage so /dashboard, /anorganik, /login, and /petugas load ZERO WebGL bundle!
 const HomePage = lazy(() =>
   import('./pages/HomePage').then((mod) => ({ default: mod.HomePage }))
@@ -40,6 +43,14 @@ export const App: React.FC = () => {
               />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/anorganik" element={<AnorganikPage />} />
+              <Route
+                path="/tren"
+                element={
+                  <Suspense fallback={<div className="min-h-screen bg-[#F2F6F2]" />}>
+                    <TrenPage />
+                  </Suspense>
+                }
+              />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/petugas" element={<PetugasPage />} />
               {/* Legacy route redirect after removing 6 Bilik 3D placeholder */}

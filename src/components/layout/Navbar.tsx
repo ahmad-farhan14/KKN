@@ -12,6 +12,7 @@ import {
   Play,
   Recycle,
   ShieldCheck,
+  TrendingUp,
   UserCheck,
   X
 } from 'lucide-react';
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Beranda 3D', icon: Cuboid },
   { to: '/dashboard', label: 'Organik 2D', icon: LayoutDashboard },
   { to: '/anorganik', label: 'Anorganik', icon: Recycle },
+  { to: '/tren', label: 'Tren', icon: TrendingUp },
   { to: '/petugas', label: 'Input Petugas', icon: ClipboardEdit }
 ];
 
@@ -102,7 +104,7 @@ export const Navbar: React.FC = () => {
               Komposter<span className="italic font-normal text-forest">Pintar</span>
             </span>
             <span
-              className={`hidden overflow-hidden font-mono text-[9.5px] uppercase tracking-[0.18em] text-ink-muted transition-all duration-300 motion-reduce:transition-none sm:block ${
+              className={`hidden overflow-hidden font-mono text-[9.5px] uppercase tracking-[0.18em] text-ink-muted transition-all duration-300 motion-reduce:transition-none sm:block lg:hidden xl:block ${
                 scrolled ? 'max-h-0 opacity-0' : 'max-h-4 opacity-100'
               }`}
             >
@@ -114,7 +116,7 @@ export const Navbar: React.FC = () => {
         {/* Center Segmented Floating Pill Navigation */}
         <nav
           aria-label="Navigasi utama"
-          className="hidden items-center gap-1 rounded-full border border-forest/10 bg-forest-mist/60 p-1 backdrop-blur-md transition-all duration-300 motion-reduce:transition-none md:flex"
+          className="hidden items-center gap-1 rounded-full border border-forest/10 bg-forest-mist/60 p-1 backdrop-blur-md transition-all duration-300 motion-reduce:transition-none lg:flex"
         >
           {NAV_ITEMS.map((item) => {
             const active =
@@ -126,7 +128,7 @@ export const Navbar: React.FC = () => {
                 key={item.to}
                 to={item.to}
                 aria-current={location.pathname === item.to ? 'page' : undefined}
-                className={`flex items-center gap-1.5 rounded-full font-sans text-xs font-medium transition-all duration-200 ${
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full font-sans text-xs font-medium transition-all duration-200 ${
                   scrolled ? 'min-h-[34px] px-3 py-1' : 'min-h-[36px] px-3.5 py-1.5'
                 } ${
                   active
@@ -134,7 +136,7 @@ export const Navbar: React.FC = () => {
                     : 'text-ink-muted hover:bg-white/85 hover:text-ink'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <Icon className="hidden h-3.5 w-3.5 shrink-0 xl:block" />
                 <span>{item.label}</span>
               </Link>
             );
@@ -142,7 +144,7 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* Right Controls: Simulation Status Pill + Officer Auth CTA */}
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <button
             type="button"
             onClick={toggleRunning}
@@ -159,7 +161,7 @@ export const Navbar: React.FC = () => {
             <span
               className={`h-2 w-2 rounded-full ${isRunning ? 'bg-forest-leaf' : 'bg-ink-subtle'}`}
             />
-            <span className={scrolled ? 'hidden lg:inline' : 'inline'}>
+            <span className="hidden xl:inline">
               {isRunning ? 'SIMULASI' : 'DIJEDA'}
             </span>
             {isRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -197,7 +199,7 @@ export const Navbar: React.FC = () => {
           ) : (
             <Link
               to={isOnLogin ? '/dashboard' : '/login'}
-              className={`group flex items-center gap-1.5 rounded-full bg-forest-deep font-mono text-[11px] font-medium tracking-[0.11em] text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest active:translate-y-0 ${
+              className={`group flex items-center gap-1.5 whitespace-nowrap rounded-full bg-forest-deep font-mono text-[11px] font-medium tracking-[0.11em] text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-forest active:translate-y-0 ${
                 scrolled ? 'min-h-[34px] px-3.5 py-1' : 'min-h-[38px] px-4 py-1.5'
               }`}
             >
@@ -214,7 +216,7 @@ export const Navbar: React.FC = () => {
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
           aria-label={menuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-forest/15 bg-white/85 text-ink shadow-sm transition-colors hover:bg-white md:hidden"
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-forest/15 bg-white/85 text-ink shadow-sm transition-colors hover:bg-white lg:hidden"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -222,7 +224,7 @@ export const Navbar: React.FC = () => {
 
       {/* Floating Frosted Glass Mobile Drawer */}
       {menuOpen && (
-        <div className="pointer-events-auto mx-auto mt-2 max-w-[1080px] rounded-3xl border border-white/85 bg-white/95 p-3 shadow-[0_16px_40px_rgba(24,34,29,0.13)] ring-1 ring-forest/10 backdrop-blur-md md:hidden">
+        <div className="pointer-events-auto mx-auto mt-2 max-w-[1080px] rounded-3xl border border-white/85 bg-white/95 p-3 shadow-[0_16px_40px_rgba(24,34,29,0.13)] ring-1 ring-forest/10 backdrop-blur-md lg:hidden">
           <div className="flex flex-col gap-1.5">
             {NAV_ITEMS.map((item) => {
               const active = location.pathname === item.to;
