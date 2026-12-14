@@ -27,7 +27,9 @@ import {
   InorganicMonthlyChart
 } from '../components/inorganic/InorganicCharts';
 
-export const AnorganikPage: React.FC = () => {
+export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+  // embedded = shown inside a tab of the Tren page (the Tren page owns <main> and the page padding)
+  const Root = embedded ? 'div' : 'main';
   const { user, isAuthenticated } = useAuth();
   const {
     logs,
@@ -102,8 +104,8 @@ export const AnorganikPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#F2F6F2] pb-16 pt-24 text-ink sm:pt-28">
-      <div className="mx-auto max-w-[1380px] space-y-6 px-4 sm:px-6 lg:px-10">
+    <Root className={embedded ? 'text-ink' : 'min-h-screen bg-[#F2F6F2] pb-16 pt-24 text-ink sm:pt-28'}>
+      <div className={embedded ? 'space-y-6' : 'mx-auto max-w-[1380px] space-y-6 px-4 sm:px-6 lg:px-10'}>
         {/* =============================================================== */}
         {/* 1. ECO-TECH HEADER BANNER (0 WebGL — Pure 2D Lightweight!)      */}
         {/* =============================================================== */}
@@ -469,6 +471,6 @@ export const AnorganikPage: React.FC = () => {
           </div>
         </footer>
       </div>
-    </main>
+    </Root>
   );
 };
