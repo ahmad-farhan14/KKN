@@ -826,9 +826,16 @@ export const DashboardPage: React.FC = () => {
             Komposter Pintar KKN · Dashboard Monitoring Organik 2D (Job 4.02 — Siap Integrasi
             Laravel &amp; MySQL)
           </span>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <Link to="/" className="inline-flex items-center gap-1 transition-colors hover:text-forest">
               <span>Beranda 3D</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+            <Link
+              to="/anorganik"
+              className="inline-flex items-center gap-1 transition-colors hover:text-forest"
+            >
+              <span>Anorganik</span>
               <ArrowRight className="h-3 w-3" />
             </Link>
             <Link

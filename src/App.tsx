@@ -2,12 +2,14 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './services/authContext';
 import { TelemetryProvider } from './services/telemetryContext';
+import { InorganicProvider } from './services/inorganicContext';
 import { Navbar } from './components/layout/Navbar';
 import { DashboardPage } from './pages/DashboardPage';
+import { AnorganikPage } from './pages/AnorganikPage';
 import { LoginPage } from './pages/LoginPage';
 import { PetugasPage } from './pages/PetugasPage';
 
-// Code-split the Three.js 3D homepage so /dashboard, /login, and /petugas load ZERO WebGL bundle!
+// Code-split the Three.js 3D homepage so /dashboard, /anorganik, /login, and /petugas load ZERO WebGL bundle!
 const HomePage = lazy(() =>
   import('./pages/HomePage').then((mod) => ({ default: mod.HomePage }))
 );
@@ -24,25 +26,28 @@ export const App: React.FC = () => {
   return (
     <AuthProvider>
       <TelemetryProvider>
-        <BrowserRouter>
-          <Navbar />
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <Suspense fallback={<PageFallback />}>
-                  <HomePage />
-                </Suspense>
-              }
-            />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/petugas" element={<PetugasPage />} />
-            {/* Legacy route redirect after removing 6 Bilik 3D placeholder */}
-            <Route path="/unit" element={<Navigate to="/petugas" replace />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
+        <InorganicProvider>
+          <BrowserRouter>
+            <Navbar />
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <Suspense fallback={<PageFallback />}>
+                    <HomePage />
+                  </Suspense>
+                }
+              />
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/anorganik" element={<AnorganikPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/petugas" element={<PetugasPage />} />
+              {/* Legacy route redirect after removing 6 Bilik 3D placeholder */}
+              <Route path="/unit" element={<Navigate to="/petugas" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </InorganicProvider>
       </TelemetryProvider>
     </AuthProvider>
   );

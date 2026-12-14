@@ -769,9 +769,12 @@ export const HomePage: React.FC = () => {
             </span>
             <span>Proyek KKN — Monitoring IoT Sampah Organik (6 Bilik + Lingkungan Warga)</span>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-6">
             <Link to="/dashboard" className="transition-colors hover:text-forest">
-              DASHBOARD 2D
+              ORGANIK 2D
+            </Link>
+            <Link to="/anorganik" className="transition-colors hover:text-forest">
+              ANORGANIK
             </Link>
             <Link to="/petugas" className="transition-colors hover:text-forest">
               INPUT PETUGAS

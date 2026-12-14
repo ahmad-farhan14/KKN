@@ -4,10 +4,10 @@
 | Atribut | Keterangan |
 | :--- | :--- |
 | **Nama Produk** | **Komposter Pintar** — Modul Monitoring Sampah Organik |
-| **Versi Dokumen** | `v1.3` (Diperbarui 13 Desember 2026 — Penambahan 6 bilik menjadi 12 Bilik Blok A & B di Dashboard 2D & Input Petugas) |
+| **Versi Dokumen** | `v1.4` (Diperbarui 14 Desember 2026 — Penambahan Modul Monitoring Anorganik `/anorganik` & Input Manual Berat Harian/Bulanan) |
 | **Konteks Organisasi** | Proyek besar KKN (>30 orang, lintas kelompok: Elektro/IoT, Organik, Anorganik, Admin/Web) |
-| **Ruang Lingkup Pemilik** | Job **`1.02`** (Kebutuhan Data IoT), **`2.03`** (Database MySQL), **`4.02`** (Dashboard Monitoring Organik) |
-| **Arsitektur Halaman** | **Publik 2 Halaman + Area Petugas:** `/` (3D Scroll 1 Bilik), `/dashboard` (2D Publik *Read-Only*), serta `/login` & `/petugas` (Khusus Admin & Petugas) |
+| **Ruang Lingkup Pemilik** | Job **`1.02`** (Kebutuhan Data IoT), **`2.03`** (Database MySQL), **`4.02`** (Dashboard Monitoring Organik) + Modul Monitoring Anorganik |
+| **Arsitektur Halaman** | **Publik 3 Halaman + Area Petugas:** `/` (3D Scroll 1 Bilik), `/dashboard` (Organik 2D Publik *Read-Only*), `/anorganik` (Anorganik 2D Publik *Read-Only*), serta `/login` & `/petugas` (Input Manual Organik & Anorganik Khusus Admin/Petugas) |
 | **Target Pengguna** | Masyarakat umum (akses publik tanpa login), Petugas Lapangan, & Admin KKN |
 
 ---
@@ -84,14 +84,20 @@ Di lokasi KKN terdapat **Tempat Penampungan** berupa bak komposter permanen bers
   * **Grafik Tren 2D:** Grafik perbandingan berat & tingkat isi per titik / riwayat harian (ringan, memakai SVG).
   * **Indikator Transparansi & Akses Petugas:** Label jelas **`MODE SIMULASI`** (otomatis menjadi **`LIVE DATA`** saat terhubung API Laravel) dan tautan halus menuju **`/login`** bagi Admin/Petugas *(tombol ubah data manual tidak ditampilkan di tampilan publik warga)*.
 
-### 3. Halaman Login (`/login`) & Input Manual Petugas (`/petugas`) — *Khusus Admin & Petugas*
-* **Tujuan:** Menyediakan jalur aman dan sederhana bagi Admin/Petugas untuk memasukkan data sampah organik secara manual (menggantikan rute `/unit` 6 Bilik 3D yang dihapus agar fokus pada kebutuhan lapangan nyata) tanpa mengganggu tampilan publik masyarakat.
+### 3. Halaman Monitoring Sampah Anorganik (`/anorganik`) — *Murni 2D Berat Harian & Bulanan*
+* **Tujuan:** Menyajikan rekapitulasi **total berat (`kg`)** sampah anorganik di 1 lokasi utama (**Tempat Penampungan / Bank Sampah KKN**) secara publik tanpa login dan tanpa WebGL.
+* **Fitur Utama:**
+  * **4 Kartu KPI:** Berat Hari Ini (`kg` + selisih terhadap rata-rata), **Rata-Rata Per Hari (`kg/hari`)** pada bulan aktif, Total Bulan Aktif (`kg`), dan **Rata-Rata Per Bulan (`kg/bulan`)** lintas seluruh bulan tercatat.
+  * **Grafik Interaktif 2D:** Grafik batang berat harian (dilengkapi garis putus-putus rata-rata harian) dan grafik perbandingan bulanan (dilengkapi garis putus-putus rata-rata bulanan; klik bulan untuk beralih periode).
+  * **Tabel Rincian & Ekspor CSV:** Tabel catatan penimbangan harian (tanggal, berat `kg`, selisih rata-rata, petugas, catatan) + tombol unduh CSV.
+
+### 4. Halaman Login (`/login`) & Input Manual Petugas (`/petugas`) — *Khusus Admin & Petugas*
+* **Tujuan:** Menyediakan jalur aman dan sederhana bagi Admin/Petugas untuk memasukkan data sampah **Organik** maupun **Anorganik** secara manual tanpa mengganggu tampilan publik masyarakat.
 * **Fitur Utama:**
   * **Halaman `/login`:** Form email & kata sandi untuk role `admin` dan `petugas` (tervalidasi oleh backend Laravel Sanctum/Session; sementara di fase prototype frontend memakai mode demo terlabel jelas dengan akun siap uji).
-  * **Halaman `/petugas` (Terproteksi Login):**
-    * **Form Input Manual:** Pilih lokasi/perangkat (`TMP-BILIK-01..12` terbagi **Blok A `#1–#6` & Blok B `#7–#12`** atau `WRG-TITIK-01..03`), masukkan `weight_kg` dan `height_cm` (otomatis menghitung pratinjau `% kapasitas` dan status publik sebelum disimpan), serta catatan singkat opsional (misal: *"Sensor offline"* atau *"Penambahan limbah pasar"*).
-    * **Aksi Cepat Lapangan:** Tombol **Catat Pengosongan** (dengan konfirmasi) untuk mereset titik warga atau bilik yang baru dikosongkan ke `0 kg`.
-    * **Riwayat Input Terbaru & Kontrak JSON:** Daftar riwayat dengan filter `Semua / Petugas / IoT` + inspektor format JSON `POST /api/organic/manual` & `POST /api/iot/organic`.
+  * **Halaman `/petugas` (Terproteksi Login — 2 Tab Utama):**
+    * **Tab Organik (`12 Bilik + 3 RT`):** Pilih lokasi/perangkat (`TMP-BILIK-01..12` terbagi **Blok A `#1–#6` & Blok B `#7–#12`** atau `WRG-TITIK-01..03`), masukkan `weight_kg` dan `height_cm` (pratinjau `% kapasitas` & status), tombol **Catat Pengosongan**, riwayat log, & inspektor JSON API.
+    * **Tab Anorganik (`Berat Harian/Bulanan`):** Input cepat tanggal penimbangan, total berat (`kg`) tanpa kategori, dan catatan opsional untuk 1 lokasi utama (**Tempat Penampungan / Bank Sampah**), lengkap dengan **pratinjau dampak rata-rata harian & bulanan live**, daftar riwayat dengan tombol hapus koreksi, dan inspektor JSON API (`POST /api/inorganic/manual`).
 
 ---
 

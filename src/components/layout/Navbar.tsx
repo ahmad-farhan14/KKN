@@ -10,6 +10,7 @@ import {
   Menu,
   Pause,
   Play,
+  Recycle,
   ShieldCheck,
   UserCheck,
   X
@@ -19,7 +20,8 @@ import { useTelemetry } from '../../services/telemetryContext';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Beranda 3D', icon: Cuboid },
-  { to: '/dashboard', label: 'Dashboard 2D', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Organik 2D', icon: LayoutDashboard },
+  { to: '/anorganik', label: 'Anorganik', icon: Recycle },
   { to: '/petugas', label: 'Input Petugas', icon: ClipboardEdit }
 ];
 
@@ -67,8 +69,8 @@ export const Navbar: React.FC = () => {
       <div
         className={`pointer-events-auto relative mx-auto flex items-center justify-between rounded-full border border-white/85 ring-1 transition-all duration-300 ease-out motion-reduce:transition-none ${
           scrolled
-            ? 'h-12 max-w-[880px] bg-white/92 px-2.5 shadow-[0_14px_38px_rgba(24,34,29,0.12)] ring-forest/15 backdrop-blur-sm sm:h-[50px] sm:px-3 md:bg-white/84 md:backdrop-blur-2xl'
-            : 'h-14 max-w-[1080px] bg-white/90 px-3 shadow-[0_10px_30px_rgba(24,34,29,0.07)] ring-forest/10 backdrop-blur-sm sm:h-[60px] sm:px-4 md:bg-white/70 md:backdrop-blur-xl'
+            ? 'h-12 max-w-[980px] bg-white/92 px-2.5 shadow-[0_14px_38px_rgba(24,34,29,0.12)] ring-forest/15 backdrop-blur-sm sm:h-[50px] sm:px-3 md:bg-white/84 md:backdrop-blur-2xl'
+            : 'h-14 max-w-[1160px] bg-white/90 px-3 shadow-[0_10px_30px_rgba(24,34,29,0.07)] ring-forest/10 backdrop-blur-sm sm:h-[60px] sm:px-4 md:bg-white/70 md:backdrop-blur-xl'
         }`}
       >
         {/* Top Specular Glass Rim Reflection */}

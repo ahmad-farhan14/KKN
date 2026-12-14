@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   FileText,
   Home,
   LogOut,
+  Recycle,
   RotateCcw,
   Ruler,
   Scale,
@@ -38,6 +39,7 @@ import {
   type InputSource
 } from '../types/telemetry';
 import { CapacityGauge } from '../components/dashboard/CapacityGauge';
+import { InorganicInputSection } from '../components/inorganic/InorganicInputSection';
 
 function formatTimeWib(iso: string): string {
   return new Date(iso).toLocaleTimeString('id-ID', {
@@ -65,6 +67,17 @@ function getStatusDotClass(status: CapacityStatus): string {
 export const PetugasPage: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeStream: 'organik' | 'anorganik' =
+    searchParams.get('tab') === 'anorganik' ? 'anorganik' : 'organik';
+
+  const handleSelectStream = (stream: 'organik' | 'anorganik') => {
+    if (stream === 'anorganik') {
+      setSearchParams({ tab: 'anorganik' }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
   const {
     devices,
     penampunganBays,
@@ -200,7 +213,13 @@ export const PetugasPage: React.FC = () => {
   }, [apiTab, selectedDevice, previewWeight, previewHeight, notesInput]);
 
   if (!isAuthenticated || !user) {
-    return <Navigate to="/login" state={{ from: '/petugas' }} replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: activeStream === 'anorganik' ? '/petugas?tab=anorganik' : '/petugas' }}
+        replace
+      />
+    );
   }
 
   const handleQuickAdjust = (deltaKg: number, deltaCm: number) => {
@@ -328,12 +347,12 @@ export const PetugasPage: React.FC = () => {
               </div>
 
               <h1 className="mt-3 font-serif text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                Input Data Sampah Organik
+                Panel Input Manual Petugas
               </h1>
               <p className="mt-1 text-sm text-ink-muted">
                 Masuk sebagai <strong className="font-semibold text-ink">{user.name}</strong> (
-                <span className="font-mono text-xs">{user.email}</span>). Data yang disimpan
-                langsung memperbarui Dashboard 2D dan model 3D.
+                <span className="font-mono text-xs">{user.email}</span>). Pilih jenis sampah di
+                bawah untuk memperbarui Dashboard Organik atau Anorganik secara langsung.
               </p>
             </div>
 
@@ -344,10 +363,10 @@ export const PetugasPage: React.FC = () => {
               </div>
 
               <Link
-                to="/dashboard"
+                to={activeStream === 'anorganik' ? '/anorganik' : '/dashboard'}
                 className="flex min-h-[42px] items-center gap-1.5 rounded-xl border border-forest/25 bg-white px-3.5 py-2 font-mono text-xs font-medium text-forest transition-colors hover:bg-forest-mist"
               >
-                <span>Dashboard Publik</span>
+                <span>{activeStream === 'anorganik' ? 'Lihat Anorganik' : 'Dashboard Organik'}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
 
@@ -361,7 +380,48 @@ export const PetugasPage: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {/* Primary Stream Switcher: Organik vs Anorganik */}
+          <div
+            role="tablist"
+            aria-label="Pilih jenis sampah untuk input manual"
+            className="mt-5 grid grid-cols-1 gap-2 rounded-2xl bg-[#F2F6F2] p-1.5 sm:grid-cols-2"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeStream === 'organik'}
+              onClick={() => handleSelectStream('organik')}
+              className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all ${
+                activeStream === 'organik'
+                  ? 'bg-forest text-white shadow-sm'
+                  : 'text-ink-muted hover:bg-white hover:text-ink'
+              }`}
+            >
+              <Box className="h-4 w-4 shrink-0" />
+              <span>Sampah Organik (12 Bilik + 3 RT · Berat &amp; Tinggi)</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeStream === 'anorganik'}
+              onClick={() => handleSelectStream('anorganik')}
+              className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all ${
+                activeStream === 'anorganik'
+                  ? 'bg-teal-800 text-white shadow-sm'
+                  : 'text-ink-muted hover:bg-white hover:text-ink'
+              }`}
+            >
+              <Recycle className="h-4 w-4 shrink-0" />
+              <span>Sampah Anorganik (Total Berat Harian &amp; Bulanan)</span>
+            </button>
+          </div>
         </section>
+
+        {activeStream === 'anorganik' ? (
+          <InorganicInputSection user={user} />
+        ) : (
+          <>
 
         {/* Success confirmation banner */}
         {feedback && (
@@ -993,6 +1053,8 @@ export const PetugasPage: React.FC = () => {
             )}
           </div>
         </div>
+          </>
+        )}
       </div>
     </main>
   );

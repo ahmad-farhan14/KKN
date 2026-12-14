@@ -4,7 +4,7 @@
 | Atribut | Keterangan |
 | :--- | :--- |
 | **Nama Sistem** | **Komposter Pintar** — Modul Monitoring Sampah Organik |
-| **Versi Dokumen** | `v1.3` (13 Desember 2026 — Perluasan 12 Bilik Blok A & B di Dashboard 2D & Input Petugas) |
+| **Versi Dokumen** | `v1.4` (14 Desember 2026 — Penambahan Modul Monitoring Anorganik `/anorganik`, Input Manual Berat, & Tabel `inorganic_monitoring_logs`) |
 | **Dokumen Acuan** | [PRD.md](./PRD.md) · [RENCANA_TEKNIS_3D.md](./RENCANA_TEKNIS_3D.md) |
 | **Cakupan WBS** | `1.02` (Kontrak Data IoT) · `2.03` (Database MySQL) · `4.02` (Dashboard Monitoring & Input Petugas) |
 | **Arsitektur Target** | Frontend React + Vite + Three.js (SPA / Inertia) ↔ Backend Laravel REST API + Sanctum ↔ MySQL |
@@ -29,15 +29,15 @@ flowchart LR
     end
 
     subgraph Backend["Backend & Database (Laravel + Sanctum + MySQL)"]
-        API["REST API Laravel<br/>POST /api/iot/organic<br/>POST /api/organic/manual<br/>GET /api/organic/latest"]
-        DB[("MySQL Database<br/>users (role: admin/petugas)<br/>organic_devices<br/>organic_monitoring_logs")]
+        API["REST API Laravel<br/>/api/iot/organic · /api/organic/*<br/>/api/inorganic/manual · /api/inorganic/summary"]
+        DB[("MySQL Database<br/>users (role: admin/petugas)<br/>organic_devices · organic_monitoring_logs<br/>inorganic_monitoring_logs")]
     end
 
     subgraph Frontend["Web Publik & Operasional (React + Vite + Tailwind)"]
-        CTX["TelemetryProvider + AuthProvider<br/>(Simulator / API Adapter)"]
+        CTX["TelemetryProvider + InorganicProvider + AuthProvider<br/>(Simulator / API Adapter)"]
         P1["/ Beranda 3D<br/>Lazy Three.js (1 Bilik)"]
-        P2["/dashboard Monitoring<br/>Publik Read-Only 2D (0 WebGL)"]
-        P3["/login & /petugas<br/>Input Manual 2D (Admin/Petugas)"]
+        P2["/dashboard Organik & /anorganik<br/>Publik Read-Only 2D (0 WebGL)"]
+        P3["/login & /petugas<br/>Input Manual Organik & Anorganik"]
     end
 
     E1 -->|"HTTP POST JSON + X-API-Key"| API
@@ -238,6 +238,21 @@ CREATE TABLE organic_monitoring_logs (
     INDEX idx_device_recorded (device_id, recorded_at DESC),
     INDEX idx_input_source (input_source)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabel Monitoring Anorganik (Input Manual Berat Harian & Rekap Bulanan)
+CREATE TABLE inorganic_monitoring_logs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    recorded_date DATE NOT NULL,
+    weight_kg DECIMAL(8,2) NOT NULL,
+    location_name VARCHAR(120) NOT NULL DEFAULT 'Tempat Penampungan / Bank Sampah KKN',
+    created_by BIGINT UNSIGNED NULL,
+    notes VARCHAR(255) NULL,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_inorganic_logs_user
+        FOREIGN KEY (created_by) REFERENCES users(id)
+        ON DELETE SET NULL,
+    INDEX idx_inorganic_date (recorded_date DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
 ---
@@ -319,6 +334,10 @@ sequenceDiagram
 
 #### D. `GET /api/organic/latest` *(Publik — Dipanggil oleh Web Monitoring Tanpa Login)*
 * Mengembalikan daftar seluruh perangkat aktif (`tempat_penampungan` dan `lingkungan_warga`) beserta pembacaan terbaru, `input_source` (`'iot' | 'manual'`), status kapasitas (`tersedia`, `hampir_penuh`, `penuh`, `kosong`), dan ringkasan tren 7 hari.
+
+#### E. Endpoint Monitoring Sampah Anorganik (`/api/inorganic/*`)
+* `POST /api/inorganic/manual` *(Middleware `auth:sanctum` + `role:admin,petugas`)* — menerima `recorded_date` (`YYYY-MM-DD`), `weight_kg` (`0.1 – 2000`), `location_name`, dan `notes` (opsional), menyimpan ke `inorganic_monitoring_logs` dengan `created_by = auth()->id()`.
+* `GET /api/inorganic/summary` *(Publik — Read-Only)* — mengembalikan agregasi total berat per hari, **rata-rata berat harian (`SUM(weight_kg) / COUNT(DISTINCT recorded_date)`)** per bulan, total berat per bulan, **rata-rata bulanan**, dan riwayat catatan terbaru.
 
 ---
 
