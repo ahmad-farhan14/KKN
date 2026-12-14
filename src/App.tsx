@@ -8,6 +8,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { AnorganikPage } from './pages/AnorganikPage';
 import { LoginPage } from './pages/LoginPage';
 import { PetugasPage } from './pages/PetugasPage';
+import { PwaPrompts } from './pwa/PwaPrompts';
 
 // The Tren page (tabs + RT/RW analysis) is loaded on demand.
 const TrenPage = lazy(() => import('./pages/TrenPage').then((mod) => ({ default: mod.TrenPage })));
@@ -58,6 +59,7 @@ export const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
+          <PwaPrompts />
         </InorganicProvider>
       </TelemetryProvider>
     </AuthProvider>
