@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Leaf, MapPin, Recycle, TrendingUp } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { OrganikTrenPanel } from '../components/tren/OrganikTrenPanel';
-import { AnorganikPage } from './AnorganikPage';
+import { AnorganikTrenPanel } from '../components/tren/AnorganikTrenPanel';
 
 // The RT/RW analysis (charts + xlsx data) is the heaviest tab, so it loads only when opened.
 const RtRwPanel = lazy(() => import('../components/tren/RtRwPanel').then((m) => ({ default: m.RtRwPanel })));
@@ -12,7 +12,7 @@ type TabId = 'organik' | 'anorganik' | 'rtrw';
 
 const TABS: { id: TabId; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'organik', label: 'Organik', hint: 'Grafik kapasitas dan tren titik komposter', icon: Leaf },
-  { id: 'anorganik', label: 'Anorganik', hint: 'Pemantauan sampah anorganik', icon: Recycle },
+  { id: 'anorganik', label: 'Anorganik', hint: 'Grafik berat sampah anorganik', icon: Recycle },
   { id: 'rtrw', label: 'RT/RW', hint: 'Tren timbulan sampah per RW', icon: MapPin }
 ];
 
@@ -93,7 +93,7 @@ export const TrenPage: React.FC = () => {
 
         <div role="tabpanel" id={`tren-panel-${tab}`} aria-labelledby={`tren-tab-${tab}`} tabIndex={-1} className="outline-none">
           {tab === 'organik' && <OrganikTrenPanel />}
-          {tab === 'anorganik' && <AnorganikPage embedded />}
+          {tab === 'anorganik' && <AnorganikTrenPanel />}
           {tab === 'rtrw' && (
             <div>
               <Suspense

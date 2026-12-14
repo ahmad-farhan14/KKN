@@ -408,7 +408,7 @@ export const PetugasPage: React.FC = () => {
               onClick={() => handleSelectStream('anorganik')}
               className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all ${
                 activeStream === 'anorganik'
-                  ? 'bg-teal-800 text-white shadow-sm'
+                  ? 'bg-forest text-white shadow-sm'
                   : 'text-ink-muted hover:bg-white hover:text-ink'
               }`}
             >

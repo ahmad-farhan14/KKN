@@ -26,7 +26,7 @@ export const InorganicDailyChart: React.FC<DailyChartProps> = ({
     <section className="rounded-2xl border border-blueprint bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-blueprint/70 pb-3.5">
         <div>
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-teal-800">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">
             REKAP HARIAN · {monthLabel.toUpperCase()}
           </span>
           <h2 className="mt-0.5 font-serif text-xl font-semibold text-ink">
@@ -39,10 +39,10 @@ export const InorganicDailyChart: React.FC<DailyChartProps> = ({
 
         <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] text-ink-muted">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#0F766E]" /> ≥ Rata-rata
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#3F6B3A]" /> ≥ Rata-rata
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#5B9A8B]" /> &lt; Rata-rata
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#7BA074]" /> &lt; Rata-rata
           </span>
         </div>
       </div>
@@ -84,7 +84,7 @@ export const InorganicDailyChart: React.FC<DailyChartProps> = ({
                       aria-pressed={isFocused}
                       aria-label={`${d.shortLabel}: ${d.total_weight_kg.toFixed(1)} kg (${d.entry_count} catatan)`}
                       className={`group flex h-full flex-1 cursor-pointer flex-col items-center justify-end rounded-lg px-0.5 pt-2 transition-colors ${
-                        isFocused ? 'bg-teal-50/90 ring-1 ring-teal-700/35' : 'hover:bg-canvas'
+                        isFocused ? 'bg-forest-mist/90 ring-1 ring-forest/35' : 'hover:bg-canvas'
                       }`}
                     >
                       <span className="mb-1 font-mono text-[10px] font-semibold tabular-nums text-ink">
@@ -94,7 +94,7 @@ export const InorganicDailyChart: React.FC<DailyChartProps> = ({
                         <div
                           style={{
                             height: `${pct}%`,
-                            backgroundColor: aboveAvg ? '#0F766E' : '#5B9A8B'
+                            backgroundColor: aboveAvg ? '#3F6B3A' : '#7BA074'
                           }}
                           className="w-full rounded-t-lg transition-all duration-500 ease-out group-hover:opacity-90"
                         />
@@ -114,7 +114,7 @@ export const InorganicDailyChart: React.FC<DailyChartProps> = ({
 
           {activeDay && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blueprint/80 bg-canvas px-3.5 py-2 font-mono text-xs">
-              <span className="font-semibold text-teal-900">
+              <span className="font-semibold text-forest-dark">
                 {activeDay.shortLabel} ({activeDay.entry_count}× input)
               </span>
               <div className="flex flex-wrap items-center gap-4 tabular-nums">
@@ -125,7 +125,7 @@ export const InorganicDailyChart: React.FC<DailyChartProps> = ({
                   vs Rata-rata:{' '}
                   <strong
                     className={
-                      activeDay.total_weight_kg >= avgDailyKg ? 'text-teal-800' : 'text-amber-800'
+                      activeDay.total_weight_kg >= avgDailyKg ? 'text-forest' : 'text-amber-800'
                     }
                   >
                     {activeDay.total_weight_kg - avgDailyKg >= 0 ? '+' : ''}

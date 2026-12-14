@@ -175,18 +175,18 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col justify-between gap-3 rounded-2xl border border-teal-300 bg-teal-50 p-4 text-teal-950 shadow-sm sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-3 rounded-2xl border border-forest/30 bg-forest-mist p-4 text-forest-deep shadow-sm sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-teal-700" />
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
             <div>
               <p className="text-sm font-semibold">{feedback.title}</p>
-              <p className="mt-0.5 font-mono text-xs text-teal-900">{feedback.detail}</p>
+              <p className="mt-0.5 font-mono text-xs text-forest-dark">{feedback.detail}</p>
             </div>
           </div>
           <Link
             to="/anorganik"
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-teal-800 px-3.5 py-1.5 font-mono text-[11px] font-medium text-white transition-colors hover:bg-teal-900"
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-forest px-3.5 py-1.5 font-mono text-[11px] font-medium text-white transition-colors hover:bg-forest-dark"
           >
             <span>Lihat Grafik Anorganik</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -201,7 +201,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
           className="rounded-3xl border border-blueprint bg-white p-5 shadow-sm sm:p-7 lg:col-span-7"
         >
           <div className="flex items-center gap-2.5 border-b border-blueprint pb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest-mist text-forest">
               <Recycle className="h-5 w-5" />
             </div>
             <div>
@@ -218,7 +218,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
           {/* Single Primary Location Card */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-blueprint bg-canvas/75 p-4">
             <div className="flex items-center gap-2.5">
-              <MapPin className="h-4 w-4 text-teal-700" />
+              <MapPin className="h-4 w-4 text-forest" />
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                   LOKASI PENCATATAN UTAMA
@@ -226,7 +226,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                 <p className="text-sm font-semibold text-ink">{INORGANIC_DEFAULT_LOCATION}</p>
               </div>
             </div>
-            <span className="rounded-lg bg-teal-50 px-2.5 py-1 font-mono text-[10px] font-semibold text-teal-900">
+            <span className="rounded-lg bg-forest-mist px-2.5 py-1 font-mono text-[10px] font-semibold text-forest-dark">
               TOTAL BERAT SAJA
             </span>
           </div>
@@ -240,13 +240,13 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                   className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-teal-700" />
+                    <Calendar className="h-3.5 w-3.5 text-forest" />
                     Tanggal Penimbangan
                   </span>
                   <button
                     type="button"
                     onClick={() => setRecordedDate(getTodayDateString())}
-                    className="cursor-pointer font-mono text-[10px] font-semibold text-teal-800 underline underline-offset-2 hover:text-forest"
+                    className="cursor-pointer font-mono text-[10px] font-semibold text-forest underline underline-offset-2 hover:text-forest"
                   >
                     Hari ini
                   </button>
@@ -264,7 +264,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                   className={`min-h-[46px] w-full rounded-xl border bg-white px-3.5 font-mono text-sm font-semibold text-ink transition-colors ${
                     fieldErrors.date
                       ? 'border-red-400 focus:border-red-600'
-                      : 'border-blueprint focus:border-teal-700'
+                      : 'border-blueprint focus:border-forest'
                   }`}
                 />
                 {fieldErrors.date && (
@@ -281,7 +281,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                   className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Scale className="h-3.5 w-3.5 text-teal-700" />
+                    <Scale className="h-3.5 w-3.5 text-forest" />
                     Total Berat Anorganik (kg)
                   </span>
                   <span className="font-mono text-[10px] font-normal text-ink-muted">
@@ -306,7 +306,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                   className={`min-h-[46px] w-full rounded-xl border bg-white px-3.5 font-mono text-base font-semibold tabular-nums text-ink placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-ink-subtle transition-colors ${
                     fieldErrors.weight
                       ? 'border-red-400 focus:border-red-600'
-                      : 'border-blueprint focus:border-teal-700'
+                      : 'border-blueprint focus:border-forest'
                   }`}
                 />
                 {fieldErrors.weight && (
@@ -327,7 +327,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                   key={inc}
                   type="button"
                   onClick={() => handleQuickAddWeight(inc)}
-                  className="min-h-[34px] cursor-pointer rounded-lg border border-teal-700/25 bg-white px-3 py-1 font-mono text-[11px] font-medium text-teal-900 transition-colors hover:bg-teal-800 hover:text-white"
+                  className="min-h-[34px] cursor-pointer rounded-lg border border-forest/25 bg-white px-3 py-1 font-mono text-[11px] font-medium text-forest-dark transition-colors hover:bg-forest hover:text-white"
                 >
                   +{inc} kg
                 </button>
@@ -350,7 +350,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                 className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink"
               >
                 <span className="flex items-center gap-1.5">
-                  <FileText className="h-3.5 w-3.5 text-teal-700" />
+                  <FileText className="h-3.5 w-3.5 text-forest" />
                   Catatan Lapangan (Opsional)
                 </span>
                 <span className="font-mono text-[10px] font-normal text-ink-muted">
@@ -364,13 +364,13 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                 value={notesInput}
                 onChange={(e) => setNotesInput(e.target.value)}
                 placeholder="Contoh: Penimbangan sore dari pengumpulan bank sampah"
-                className="min-h-[46px] w-full rounded-xl border border-blueprint bg-white px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-teal-700"
+                className="min-h-[46px] w-full rounded-xl border border-blueprint bg-white px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-forest"
               />
             </div>
 
             {/* Live Average Impact Preview */}
-            <div className="rounded-2xl border border-teal-800/15 bg-ivory/85 p-4">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-teal-900">
+            <div className="rounded-2xl border border-forest/15 bg-ivory/85 p-4">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-forest-dark">
                 PRATINJAU OTOMATIS RATA-RATA ({livePreview.monthLabel.toUpperCase()})
               </p>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -385,7 +385,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                 </div>
                 <div className="rounded-xl border border-blueprint/80 bg-white p-3">
                   <p className="font-mono text-[10px] uppercase text-ink-muted">Rata-Rata Harian</p>
-                  <p className="mt-1 font-serif text-xl font-semibold tabular-nums text-teal-900">
+                  <p className="mt-1 font-serif text-xl font-semibold tabular-nums text-forest-dark">
                     {livePreview.avgDailyKg.toFixed(1)}{' '}
                     <span className="font-mono text-[11px] font-normal text-ink-muted">kg/hr</span>
                   </p>
@@ -430,7 +430,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                   Menampilkan 15 catatan penimbangan terbaru.
                 </p>
               </div>
-              <span className="rounded-lg bg-teal-50 px-2.5 py-1 font-mono text-[10px] font-semibold text-teal-900">
+              <span className="rounded-lg bg-forest-mist px-2.5 py-1 font-mono text-[10px] font-semibold text-forest-dark">
                 {logs.length} total
               </span>
             </div>
@@ -446,7 +446,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                       {formatShortDateId(log.recorded_date)}{' '}
                       <span className="font-normal text-ink-subtle">({log.recorded_date})</span>
                     </span>
-                    <span className="font-mono text-sm font-semibold tabular-nums text-teal-900">
+                    <span className="font-mono text-sm font-semibold tabular-nums text-forest-dark">
                       {log.weight_kg.toFixed(1)} kg
                     </span>
                   </div>
@@ -501,7 +501,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
           <section className="rounded-3xl border border-blueprint bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-teal-800">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">
                   KONTRAK API ANORGANIK (LARAVEL)
                 </p>
                 <p className="mt-0.5 text-xs text-ink-muted">
@@ -574,10 +574,10 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
           </section>
 
           {isAdmin && (
-            <section className="rounded-3xl border border-teal-800/20 bg-ivory/95 p-5">
+            <section className="rounded-3xl border border-forest/20 bg-ivory/95 p-5">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-teal-800" />
-                <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-teal-900">
+                <ShieldCheck className="h-4 w-4 text-forest" />
+                <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-forest-dark">
                   KONTROL ADMIN ANORGANIK
                 </h2>
               </div>
@@ -594,7 +594,7 @@ export const InorganicInputSection: React.FC<InorganicInputSectionProps> = ({ us
                     detail: 'Riwayat 6 bulan contoh kembali dimuat.',
                   });
                 }}
-                className="mt-3 flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-blueprint bg-white px-3 py-1.5 font-mono text-[11px] font-medium text-ink transition-colors hover:border-teal-700"
+                className="mt-3 flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-blueprint bg-white px-3 py-1.5 font-mono text-[11px] font-medium text-ink transition-colors hover:border-forest"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset Data Demo Anorganik</span>

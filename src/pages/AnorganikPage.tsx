@@ -22,14 +22,8 @@ import {
   useInorganic
 } from '../services/inorganicContext';
 import { INORGANIC_DEFAULT_LOCATION } from '../types/inorganic';
-import {
-  InorganicDailyChart,
-  InorganicMonthlyChart
-} from '../components/inorganic/InorganicCharts';
 
-export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  // embedded = shown inside a tab of the Tren page (the Tren page owns <main> and the page padding)
-  const Root = embedded ? 'div' : 'main';
+export const AnorganikPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const {
     logs,
@@ -37,8 +31,7 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     overallMonthlyAvgKg,
     overallDailyAvgKg,
     todayTotalKg,
-    currentMonthKey,
-    getDailyForMonth
+    currentMonthKey
   } = useInorganic();
 
   const defaultMonth =
@@ -60,11 +53,6 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         entry_count: 0
       },
     [monthlyAggregates, selectedMonthKey]
-  );
-
-  const dailyAggregates = useMemo(
-    () => getDailyForMonth(selectedMonthKey),
-    [getDailyForMonth, selectedMonthKey]
   );
 
   const monthLogs = useMemo(
@@ -104,20 +92,20 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   };
 
   return (
-    <Root className={embedded ? 'text-ink' : 'min-h-screen bg-[#F2F6F2] pb-16 pt-24 text-ink sm:pt-28'}>
-      <div className={embedded ? 'space-y-6' : 'mx-auto max-w-[1380px] space-y-6 px-4 sm:px-6 lg:px-10'}>
+    <main className="min-h-screen bg-[#F2F6F2] pb-16 pt-24 text-ink sm:pt-28">
+      <div className="mx-auto max-w-[1380px] space-y-6 px-4 sm:px-6 lg:px-10">
         {/* =============================================================== */}
         {/* 1. ECO-TECH HEADER BANNER (0 WebGL — Pure 2D Lightweight!)      */}
         {/* =============================================================== */}
         <section
           aria-label="Ringkasan Monitoring Sampah Anorganik"
-          className="relative overflow-hidden rounded-3xl border border-teal-900/15 bg-gradient-to-br from-[#DFECEB] via-[#E9F3F1] to-[#DDEAE3] shadow-[0_12px_36px_rgba(24,34,29,0.06)]"
+          className="relative overflow-hidden rounded-3xl border border-forest/15 bg-gradient-to-br from-[#E2ECE2] via-[#EBF2EB] to-[#DCE8DF] shadow-[0_12px_36px_rgba(24,34,29,0.06)]"
         >
           <div className="relative z-10 grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-12 lg:items-end lg:p-8">
             <div className="lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-teal-900 backdrop-blur-md">
-                  <Recycle className="h-3.5 w-3.5 text-teal-700" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-forest-dark backdrop-blur-md">
+                  <Recycle className="h-3.5 w-3.5 text-forest" />
                   <span>MONITORING ANORGANIK · INPUT MANUAL PETUGAS</span>
                 </span>
                 <span className="rounded-full border border-forest/15 bg-forest-mist/85 px-2.5 py-1 font-mono text-[10px] font-medium text-forest">
@@ -136,7 +124,7 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
               </p>
 
               <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-white/85 bg-white/80 px-3.5 py-2 font-mono text-xs text-ink shadow-sm backdrop-blur-md">
-                <MapPin className="h-3.5 w-3.5 text-teal-700" />
+                <MapPin className="h-3.5 w-3.5 text-forest" />
                 <span>{INORGANIC_DEFAULT_LOCATION}</span>
               </div>
             </div>
@@ -153,7 +141,7 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                       {activeMonth.fullLabel}
                     </p>
                   </div>
-                  <Calendar className="h-5 w-5 text-teal-700" />
+                  <Calendar className="h-5 w-5 text-forest" />
                 </div>
 
                 {/* Month quick selector pills */}
@@ -167,8 +155,8 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                         onClick={() => setSelectedMonthKey(m.monthKey)}
                         className={`min-h-[34px] cursor-pointer rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors ${
                           active
-                            ? 'border-teal-800 bg-teal-800 font-semibold text-white'
-                            : 'border-blueprint bg-white text-ink-muted hover:border-teal-700/50 hover:text-ink'
+                            ? 'border-forest bg-forest font-semibold text-white'
+                            : 'border-blueprint bg-white text-ink-muted hover:border-forest/50 hover:text-ink'
                         }`}
                       >
                         {m.shortLabel}
@@ -186,6 +174,13 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     <Download className="h-3.5 w-3.5" />
                     <span>Unduh CSV Anorganik</span>
                   </button>
+                  <Link
+                    to={`/tren?tab=anorganik&bulan=${selectedMonthKey}`}
+                    className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-forest/20 bg-white px-3 py-1.5 font-mono text-[11px] font-medium text-forest transition-colors hover:bg-forest-mist"
+                  >
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    <span>Lihat Grafik</span>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -211,7 +206,7 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
               </p>
               <p
                 className={`mt-1.5 inline-flex items-center gap-1 font-mono text-[11px] ${
-                  todayDiffFromAvg >= 0 ? 'text-teal-800' : 'text-amber-800'
+                  todayDiffFromAvg >= 0 ? 'text-forest' : 'text-amber-800'
                 }`}
               >
                 {todayDiffFromAvg >= 0 ? (
@@ -225,7 +220,7 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                 </span>
               </p>
             </div>
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-forest-mist text-forest">
               <Scale className="h-5 w-5" />
             </div>
           </article>
@@ -236,7 +231,7 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
               <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 RATA-RATA PER HARI
               </p>
-              <p className="mt-1.5 font-serif text-3xl font-semibold tabular-nums text-teal-900">
+              <p className="mt-1.5 font-serif text-3xl font-semibold tabular-nums text-forest-dark">
                 {activeMonth.avg_daily_kg.toFixed(1)}{' '}
                 <span className="font-mono text-xs font-normal text-ink-muted">kg/hari</span>
               </p>
@@ -289,23 +284,6 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         </section>
 
         {/* =============================================================== */}
-        {/* 3. INTERACTIVE DAILY & MONTHLY CHARTS (Pure 2D SVG)             */}
-        {/* =============================================================== */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <InorganicDailyChart
-            monthLabel={activeMonth.fullLabel}
-            dailyData={dailyAggregates}
-            avgDailyKg={activeMonth.avg_daily_kg}
-          />
-          <InorganicMonthlyChart
-            monthlyData={monthlyAggregates}
-            overallMonthlyAvgKg={overallMonthlyAvgKg}
-            selectedMonthKey={selectedMonthKey}
-            onSelectMonth={setSelectedMonthKey}
-          />
-        </div>
-
-        {/* =============================================================== */}
         {/* 4. DAILY LOG TABLE FOR SELECTED MONTH                           */}
         {/* =============================================================== */}
         <section
@@ -314,7 +292,7 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blueprint pb-4">
             <div>
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-teal-800">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-forest">
                 RIWAYAT PENIMBANGAN · {activeMonth.fullLabel.toUpperCase()}
               </span>
               <h2
@@ -357,14 +335,14 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                             ({entry.recorded_date})
                           </span>
                         </td>
-                        <td className="whitespace-nowrap py-3 pr-4 font-mono text-sm font-semibold tabular-nums text-teal-900">
+                        <td className="whitespace-nowrap py-3 pr-4 font-mono text-sm font-semibold tabular-nums text-forest-dark">
                           {entry.weight_kg.toFixed(1)} kg
                         </td>
                         <td className="whitespace-nowrap py-3 pr-4">
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums ${
                               above
-                                ? 'border-teal-200 bg-teal-50 text-teal-900'
+                                ? 'border-forest/20 bg-forest-mist text-forest-dark'
                                 : 'border-amber-200 bg-amber-50 text-amber-900'
                             }`}
                           >
@@ -404,7 +382,7 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         >
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-teal-800">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-forest">
                 <Lock className="h-3 w-3" />
                 <span>MONITORING PUBLIK (READ-ONLY) · INPUT KHUSUS PETUGAS</span>
               </span>
@@ -471,6 +449,6 @@ export const AnorganikPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           </div>
         </footer>
       </div>
-    </Root>
+    </main>
   );
 };
