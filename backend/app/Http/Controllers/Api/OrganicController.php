@@ -4,19 +4,20 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOrganicReadingRequest;
+use App\Services\OrganicReadingProcessor;
 use App\Services\OrganicReadingStore;
 
 class OrganicController extends Controller
 {
-    public function __construct(private OrganicReadingStore $store) {}
+    public function __construct(
+        private OrganicReadingStore $store,
+        private OrganicReadingProcessor $processor,
+    ) {}
 
     public function storeFromIot(StoreOrganicReadingRequest $request)
     {
-        $data = $request->validated();
-
         $reading = $this->store->save([
-            ...$data,
-            'recorded_at' => $data['recorded_at'] ?? now()->toIso8601String(),
+            ...$this->processor->process($request->validated()),
             'input_source' => 'iot',
             'created_by' => null,
         ]);
