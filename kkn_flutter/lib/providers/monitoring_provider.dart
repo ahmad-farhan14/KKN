@@ -11,12 +11,13 @@ class MonitoringProvider with ChangeNotifier {
   final ApiService _apiService;
   List<OrganicMonitoring> _organicList = [];
   bool _isLoading = false;
-  bool _isFetching = false;
   bool _disposed = false;
   String? _errorMessage;
   Timer? _pollingTimer;
+  Future<void>? _activeFetch;
 
-  List<OrganicMonitoring> get organicList => _organicList;
+  List<OrganicMonitoring> get organicDevices => _organicList;
+  List<OrganicMonitoring> get organicList => organicDevices;
   OrganicMonitoring? get latestOrganic {
     if (_organicList.isEmpty) return null;
     return _organicList.reduce(
@@ -28,9 +29,16 @@ class MonitoringProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> fetchAllData({bool silent = false}) async {
-    if (_isFetching) return;
-    _isFetching = true;
+  Future<void> fetchAllData({bool silent = false}) {
+    final activeFetch = _activeFetch;
+    if (activeFetch != null) {
+      if (!silent && !_isLoading) {
+        _isLoading = true;
+        _errorMessage = null;
+        _notifyListeners();
+      }
+      return activeFetch;
+    }
 
     if (!silent) {
       _isLoading = true;
@@ -38,13 +46,22 @@ class MonitoringProvider with ChangeNotifier {
       _notifyListeners();
     }
 
+    final fetch = _fetchAllData();
+    _activeFetch = fetch;
+    return fetch.whenComplete(() {
+      if (identical(_activeFetch, fetch)) {
+        _activeFetch = null;
+      }
+    });
+  }
+
+  Future<void> _fetchAllData() async {
     try {
       _organicList = await _apiService.getOrganicMonitoring();
       _errorMessage = null;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
     } finally {
-      _isFetching = false;
       _isLoading = false;
       _notifyListeners();
     }

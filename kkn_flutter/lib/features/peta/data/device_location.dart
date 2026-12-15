@@ -25,8 +25,6 @@ class DeviceLocation {
     required this.shortLabel,
     required this.category,
     required this.position,
-    required this.maxHeightCm,
-    required this.maxWeightKg,
   });
 
   /// Kode perangkat kanonik backend (mis. `TMP-BILIK-02`, `WRG-TITIK-01`).
@@ -43,11 +41,6 @@ class DeviceLocation {
   final DeviceCategory category;
 
   final LatLng position;
-
-  /// Kapasitas maksimum — disalin dari `backend/config/iot.php` agar simulator
-  /// lokal menghasilkan angka realistis (sampai integrasi REST API siap).
-  final double maxHeightCm;
-  final double maxWeightKg;
 }
 
 /// Registri koordinat SEMENTARA.
@@ -79,8 +72,6 @@ class DeviceLocationRegistry {
           -6.8910 + (i - 1) * 0.00015,
           107.6102 + ((i - 1) % 3) * 0.00022,
         ),
-        maxHeightCm: 80,
-        maxWeightKg: 100,
       ),
     // 3 titik warga.
     for (var i = 1; i <= 3; i++)
@@ -93,8 +84,6 @@ class DeviceLocationRegistry {
           -6.8920 - i * 0.00030,
           107.6118 + i * 0.00025,
         ),
-        maxHeightCm: 65,
-        maxWeightKg: 45,
       ),
     // Bank Sampah KKN — sementara 1 titik (belum ada di backend).
     const DeviceLocation(
@@ -103,8 +92,6 @@ class DeviceLocationRegistry {
       shortLabel: 'BS',
       category: DeviceCategory.bankSampah,
       position: LatLng(-6.8930, 107.6115),
-      maxHeightCm: 120,
-      maxWeightKg: 300,
     ),
   ];
 }

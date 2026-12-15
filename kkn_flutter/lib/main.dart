@@ -14,7 +14,8 @@ void main() {
           dispose: (_, service) => service.dispose(),
         ),
         ChangeNotifierProvider<MonitoringProvider>(
-          create: (context) => MonitoringProvider(context.read<ApiService>()),
+          create: (context) => MonitoringProvider(context.read<ApiService>())
+            ..startRealTimeSync(),
         ),
       ],
       child: const KomposterPintarApp(),
