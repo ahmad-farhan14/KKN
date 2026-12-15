@@ -58,3 +58,12 @@ melalui `--dart-define` jika backend berjalan di alamat lain (Android Emulator:
 - [x] Integrasi monitoring organik (`GET /api/organic/latest`)
 - [ ] Peta: pilih paket peta; minta koordinat perangkat ke tim web/backend
 - [ ] Auth: tentukan login wajib/opsional, tambah `redirect` di router
+
+## Peta Lokasi (task Ratu — integrasi peta, responsivitas, build APK)
+- Paket: `flutter_map ^7` (OpenStreetMap, tanpa API key) + `latlong2` + `geolocator ^13`.
+- Koordinat perangkat masih dummy di `lib/features/peta/data/device_location.dart`
+  (backend belum mengembalikan lat/lng). Ganti setelah backend siap.
+- Layout responsif pakai `lib/core/utils/breakpoints.dart` (compact/medium/expanded).
+- Android: `minSdk = 21`, permission `INTERNET` + `ACCESS_FINE_LOCATION` /
+  `ACCESS_COARSE_LOCATION` di `AndroidManifest.xml`.
+- Build APK: `flutter build apk --split-per-abi` (lihat bagian "Cara menjalankan").

@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Diperlukan untuk memuat tile peta OpenStreetMap. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:label="komposter_pintar"
         android:name="${applicationName}"
