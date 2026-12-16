@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/utils/breakpoints.dart';
+import '../../../core/utils/capacity_status.dart';
+import '../../../core/widgets/monitoring_feedback.dart';
+import '../../../models/organic_model.dart';
+import '../../../providers/monitoring_provider.dart';
 import '../data/device_location.dart';
 import '../data/device_reading.dart';
-import '../data/device_reading_simulator.dart';
 
 /// Wireframe: 05 - Peta Lokasi.
 ///
@@ -14,8 +18,8 @@ import '../data/device_reading_simulator.dart';
 /// search, filter chip (Semua / Penampungan / Warga / Bank Sampah), bottom sheet
 /// detail dengan tombol "Lihat Detail" yang menuju halaman detail organik.
 ///
-/// Sumber data koordinat: [DeviceLocationRegistry] (dummy) — akan diganti
-/// setelah backend menambahkan lat/lng dan integrasi REST API siap.
+/// Pembacaan berasal dari API; [DeviceLocationRegistry] hanya menyediakan
+/// koordinat demo sampai backend mengirimkan latitude/longitude.
 class PetaScreen extends StatefulWidget {
   const PetaScreen({super.key});
 
@@ -26,32 +30,29 @@ class PetaScreen extends StatefulWidget {
 class _PetaScreenState extends State<PetaScreen> {
   final _mapController = MapController();
   final _searchController = TextEditingController();
-  late final DeviceReadingSimulator _readings;
+  final _tileProvider = NetworkTileProvider();
 
   DeviceCategory? _filter; // null = "Semua"
   String _query = '';
   DeviceLocation? _selected;
 
   @override
-  void initState() {
-    super.initState();
-    _readings = DeviceReadingSimulator(
-      devices: DeviceLocationRegistry.all,
-      seed: 42,
-    );
-  }
-
-  @override
   void dispose() {
-    _readings.dispose();
     _mapController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  List<DeviceLocation> get _visible {
+  List<DeviceLocation> _visible(List<OrganicMonitoring> readings) {
     final q = _query.trim().toLowerCase();
-    return DeviceLocationRegistry.all.where((d) {
+    final locationsByCode = {
+      for (final location in DeviceLocationRegistry.all)
+        location.deviceCode: location,
+    };
+    return readings
+        .map((reading) => locationsByCode[reading.deviceCode])
+        .whereType<DeviceLocation>()
+        .where((d) {
       final matchFilter = _filter == null || d.category == _filter;
       final matchQuery = q.isEmpty ||
           d.name.toLowerCase().contains(q) ||
@@ -75,11 +76,22 @@ class _PetaScreenState extends State<PetaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = _visible;
+    final provider = context.watch<MonitoringProvider>();
+    final readings = {
+      for (final device in provider.organicDevices)
+        device.deviceCode: DeviceReading.fromOrganicMonitoring(device),
+    };
+    final visible = _visible(provider.organicDevices);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Peta Lokasi'),
         actions: [
+          IconButton(
+            tooltip: 'Perbarui data',
+            icon: const Icon(Icons.refresh),
+            onPressed:
+                provider.isLoading ? null : () => provider.fetchAllData(),
+          ),
           IconButton(
             tooltip: 'Pusatkan peta',
             icon: const Icon(Icons.center_focus_strong),
@@ -91,7 +103,7 @@ class _PetaScreenState extends State<PetaScreen> {
         top: false,
         child: Stack(
           children: [
-            Positioned.fill(child: _buildMap(visible)),
+            Positioned.fill(child: _buildMap(visible, readings)),
             // Search + filter chips melayang di atas peta.
             Positioned(
               top: 8,
@@ -104,20 +116,41 @@ class _PetaScreenState extends State<PetaScreen> {
                 onFilterChanged: (c) => setState(() => _filter = c),
               ),
             ),
+            if (provider.errorMessage != null)
+              Positioned(
+                top: 116,
+                left: hPaddingOf(context),
+                right: hPaddingOf(context),
+                child: MonitoringErrorCard(
+                  message: provider.errorMessage!,
+                  onRetry: () => provider.fetchAllData(),
+                ),
+              )
+            else if (provider.isLoading)
+              Positioned(
+                top: 116,
+                left: hPaddingOf(context),
+                right: hPaddingOf(context),
+                child: const LinearProgressIndicator(),
+              )
+            else if (provider.organicDevices.isEmpty)
+              Positioned(
+                top: 116,
+                left: hPaddingOf(context),
+                right: hPaddingOf(context),
+                child: const MonitoringEmptyState(),
+              ),
             if (_selected != null)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: ValueListenableBuilder<Map<String, DeviceReading>>(
-                  valueListenable: _readings,
-                  builder: (context, map, _) => _DeviceSheet(
-                    device: _selected!,
-                    reading: map[_selected!.deviceCode],
-                    onClose: () => setState(() => _selected = null),
-                    onDetail: () =>
-                        context.push(R.organikDetail(_selected!.deviceCode)),
-                  ),
+                child: _DeviceSheet(
+                  device: _selected!,
+                  reading: readings[_selected!.deviceCode],
+                  onClose: () => setState(() => _selected = null),
+                  onDetail: () =>
+                      context.push(R.organikDetail(_selected!.deviceCode)),
                 ),
               ),
           ],
@@ -126,7 +159,10 @@ class _PetaScreenState extends State<PetaScreen> {
     );
   }
 
-  Widget _buildMap(List<DeviceLocation> visible) {
+  Widget _buildMap(
+    List<DeviceLocation> visible,
+    Map<String, DeviceReading> readings,
+  ) {
     return FlutterMap(
       mapController: _mapController,
       options: MapOptions(
@@ -141,26 +177,24 @@ class _PetaScreenState extends State<PetaScreen> {
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'id.kkn.komposter_pintar',
           maxZoom: 19,
+          tileProvider: _tileProvider,
         ),
-        ValueListenableBuilder<Map<String, DeviceReading>>(
-          valueListenable: _readings,
-          builder: (context, map, _) => MarkerLayer(
-            markers: [
-              for (final d in visible)
-                Marker(
-                  point: d.position,
-                  width: 56,
-                  height: 56,
-                  alignment: Alignment.topCenter,
-                  child: _PinMarker(
-                    device: d,
-                    reading: map[d.deviceCode],
-                    selected: _selected?.deviceCode == d.deviceCode,
-                    onTap: () => _focusDevice(d),
-                  ),
+        MarkerLayer(
+          markers: [
+            for (final d in visible)
+              Marker(
+                point: d.position,
+                width: 56,
+                height: 56,
+                alignment: Alignment.topCenter,
+                child: _PinMarker(
+                  device: d,
+                  reading: readings[d.deviceCode],
+                  selected: _selected?.deviceCode == d.deviceCode,
+                  onTap: () => _focusDevice(d),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
         const RichAttributionWidget(
           alignment: AttributionAlignment.bottomLeft,
@@ -289,21 +323,6 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-Color _statusColor(CapacityStatus? s, ColorScheme cs) {
-  switch (s) {
-    case CapacityStatus.penuh:
-      return const Color(0xFFB91C1C); // merah
-    case CapacityStatus.hampirPenuh:
-      return const Color(0xFFB45309); // amber
-    case CapacityStatus.tersedia:
-      return const Color(0xFF15803D); // hijau
-    case CapacityStatus.kosong:
-      return cs.outline;
-    case null:
-      return cs.onSurface;
-  }
-}
-
 class _PinMarker extends StatelessWidget {
   const _PinMarker({
     required this.device,
@@ -322,7 +341,7 @@ class _PinMarker extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final status =
         reading != null ? statusFromPercent(reading!.capacityPercent) : null;
-    final dotColor = _statusColor(status, cs);
+    final dotColor = capacityStatusColor(status, cs);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -370,8 +389,7 @@ class _PinMarker extends StatelessWidget {
   }
 }
 
-/// Bottom sheet detail titik. Mengambil data dari [DeviceReadingSimulator];
-/// tukar sumber data saat REST API siap (tanggung jawab Ahmad Farhan).
+/// Bottom sheet detail titik dengan pembacaan terbaru dari API.
 class _DeviceSheet extends StatelessWidget {
   const _DeviceSheet({
     required this.device,
@@ -435,7 +453,7 @@ class _DeviceSheet extends StatelessWidget {
                         label: status != null
                             ? statusLabel(status)
                             : 'Belum ada data',
-                        color: _statusColor(status, cs),
+                        color: capacityStatusColor(status, cs),
                       ),
                       IconButton(
                         tooltip: 'Tutup',

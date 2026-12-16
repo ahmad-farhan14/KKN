@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/router/routes.dart';
-import '../../../core/widgets/placeholder_screen.dart';
+import '../../../core/widgets/monitoring_feedback.dart';
+import '../../../core/widgets/organic_monitoring_card.dart';
+import '../../../providers/monitoring_provider.dart';
 
 /// Wireframe: 02 - Monitoring Organik (Beranda).
 class OrganikScreen extends StatelessWidget {
@@ -10,24 +13,153 @@ class OrganikScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PlaceholderScreen(
-      title: 'Monitoring Organik',
-      wireframe: '02 - Monitoring Organik (Beranda)',
-      notes: const [
-        'Kartu ringkasan: total berat, rata-rata kapasitas, update terakhir',
-        'Chip filter sumber: Semua / Penampungan / Warga',
-        'Chip filter status: Semua / Tersedia / Hampir Penuh / Penuh / Kosong',
-        'Search bar (bilik, blok, RT)',
-        'ListView kartu monitoring (gauge kapasitas, berat, ketinggian, waktu)',
-      ],
-      extra: Card(
-        child: ListTile(
-          title: const Text('Bilik #2 · Blok A (contoh kartu)'),
-          subtitle: const Text('Tap untuk membuka detail'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.go(R.organikDetail('TMP-BILIK-02')),
+    final provider = context.watch<MonitoringProvider>();
+    final devices = provider.organicDevices;
+    final latest = provider.latestOrganic;
+    final averageCapacity = devices.isEmpty
+        ? 0.0
+        : devices.fold<double>(
+              0,
+              (total, device) => total + device.capacityPercent,
+            ) /
+            devices.length;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Monitoring Organik'),
+        actions: [
+          IconButton(
+            tooltip: 'Perbarui data',
+            icon: const Icon(Icons.refresh),
+            onPressed: provider.isLoading ? null : () => provider.fetchAllData(),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchAllData(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (provider.isLoading && devices.isNotEmpty)
+              const LinearProgressIndicator(),
+            if (provider.errorMessage != null) ...[
+              MonitoringErrorCard(
+                message: provider.errorMessage!,
+                onRetry: () => provider.fetchAllData(),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (provider.isLoading && devices.isEmpty)
+              const MonitoringLoadingState()
+            else if (devices.isEmpty)
+              const MonitoringEmptyState()
+            else ...[
+              _Overview(
+                totalDevices: devices.length,
+                averageCapacity: averageCapacity,
+                latestUpdate: latest?.recordedAt,
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Perangkat organik',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              for (final device in devices)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: OrganicMonitoringCard(
+                    device: device,
+                    onTap: () => context.push(R.organikDetail(device.deviceCode)),
+                  ),
+                ),
+            ],
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _Overview extends StatelessWidget {
+  const _Overview({
+    required this.totalDevices,
+    required this.averageCapacity,
+    required this.latestUpdate,
+  });
+
+  final int totalDevices;
+  final double averageCapacity;
+  final DateTime? latestUpdate;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Ringkasan', style: style.titleMedium),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _OverviewValue(
+                    label: 'Perangkat',
+                    value: '$totalDevices',
+                  ),
+                ),
+                Expanded(
+                  child: _OverviewValue(
+                    label: 'Rata-rata kapasitas',
+                    value: '${averageCapacity.round()}%',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              latestUpdate == null
+                  ? 'Belum ada pembaruan'
+                  : 'Pembaruan terbaru ${_relativeTime(latestUpdate!)}',
+              style: style.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _relativeTime(DateTime time) {
+    final difference = DateTime.now().difference(time);
+    if (difference.isNegative || difference.inSeconds < 60) {
+      return 'baru saja';
+    }
+    if (difference.inMinutes < 60) return '${difference.inMinutes} menit lalu';
+    if (difference.inHours < 24) return '${difference.inHours} jam lalu';
+    return '${difference.inDays} hari lalu';
+  }
+}
+
+class _OverviewValue extends StatelessWidget {
+  const _OverviewValue({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: Theme.of(context).textTheme.headlineSmall),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ],
     );
   }
 }
