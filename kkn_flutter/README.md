@@ -27,7 +27,13 @@ lib/
 ├── shell/main_shell.dart        # Scaffold + NavigationBar 5 tab
 └── features/<fitur>/presentation/   # auth, organik, anorganik, peta, tren, akun
 ```
-Tiap fitur nanti ditambah `data/` (API, model) dan `domain/` saat integrasi REST API.
+Integrasi monitoring organik berada di `lib/models/`, `lib/services/`, dan
+`lib/providers/`. Backend menyediakan `GET /api/organic/latest`, dengan response
+`{"devices":[{"device_code":"...","weight_kg":0,"height_cm":0,"capacity_percent":0,"recorded_at":"...","extra_data":null}]}`.
+Data anorganik belum disediakan oleh API backend.
+URL dasar default adalah `http://127.0.0.1:8000/api`; atur `API_BASE_URL`
+melalui `--dart-define` jika backend berjalan di alamat lain (Android Emulator:
+`flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api`).
 
 ## Peta route
 | Path | Layar | Wireframe |
@@ -49,8 +55,8 @@ Tiap fitur nanti ditambah `data/` (API, model) dan `domain/` saat integrasi REST
 ## TODO untuk task berikutnya
 - [ ] Design system: tema, CapacityGauge, StatusBadge, MonitoringCard (`core/theme`, `core/widgets`)
 - [ ] Isi UI tiap layar sesuai wireframe
-- [ ] Integrasi REST API + state management (endpoint web: `GET /api/organic/latest`)
-- [x] Peta: `flutter_map` (OSM) + `geolocator` (tombol lokasi saya) — tunggu backend menambahkan lat/lng
+- [x] Integrasi monitoring organik (`GET /api/organic/latest`)
+- [ ] Peta: pilih paket peta; minta koordinat perangkat ke tim web/backend
 - [ ] Auth: tentukan login wajib/opsional, tambah `redirect` di router
 
 ## Peta Lokasi (task Ratu — integrasi peta, responsivitas, build APK)
