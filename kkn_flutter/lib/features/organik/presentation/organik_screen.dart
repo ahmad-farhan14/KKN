@@ -1,15 +1,61 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/router/routes.dart';
+import '../data/organik_data.dart';
 import '../../../core/widgets/monitoring_feedback.dart';
 import '../../../core/widgets/organic_monitoring_card.dart';
 import '../../../providers/monitoring_provider.dart';
 
-/// Wireframe: 02 - Monitoring Organik (Beranda).
-class OrganikScreen extends StatelessWidget {
+class OrganikScreen extends StatefulWidget {
   const OrganikScreen({super.key});
+
+  @override
+  State<OrganikScreen> createState() => _OrganikScreenState();
+}
+
+class _OrganikScreenState extends State<OrganikScreen> {
+  String _selectedSource = 'Semua';
+  String _selectedStatus = 'Semua';
+  String _searchQuery = '';
+
+  final TextEditingController _searchController =
+      TextEditingController();
+
+  List<OrganikDevice> get _devices =>
+      OrganikData.initialDevices;
+
+  List<OrganikDevice> get _filteredDevices {
+    return _devices.where((device) {
+      final sourceMatch = _selectedSource == 'Semua' ||
+          device.sourceLabel == _selectedSource;
+
+      final statusMatch = _selectedStatus == 'Semua' ||
+          device.statusLabel == _selectedStatus;
+
+      final query = _searchQuery.toLowerCase();
+
+      final searchMatch =
+          device.name.toLowerCase().contains(query) ||
+          device.deviceCode.toLowerCase().contains(query) ||
+          device.blockLabel.toLowerCase().contains(query) ||
+          (device.locationDetail ?? '').toLowerCase().contains(query);
+
+      return sourceMatch && statusMatch && searchMatch;
+    }).toList();
+  }
+
+  double get _totalWeight => OrganikData.totalWeight;
+
+  double get _averageCapacity => OrganikData.averageCapacity;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

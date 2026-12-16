@@ -4,6 +4,7 @@ import '../data/anorganik_data.dart';
 import 'widgets/daily_weight_chart.dart';
 
 /// Wireframe: 04 - Monitoring Anorganik.
+/// Features location & category filters, search, metrics, and weighing history records.
 class AnorganikScreen extends StatefulWidget {
   const AnorganikScreen({super.key});
 
@@ -13,21 +14,42 @@ class AnorganikScreen extends StatefulWidget {
 
 class _AnorganikScreenState extends State<AnorganikScreen> {
   int _selectedMonthIndex = InorganicRepository.months.length - 1;
-  String _selectedFilter = InorganicRepository.filterOptions.first;
+
+  String _selectedLocation = InorganicRepository.locationOptions.first;
+  String _selectedCategory = InorganicRepository.categoryOptions.first;
+  String _searchQuery = '';
+
+  final TextEditingController _searchController = TextEditingController();
   String _lastUpdatedLabel = 'Baru saja';
 
   InorganicMonthData get _currentMonth =>
       InorganicRepository.months[_selectedMonthIndex];
 
   List<InorganicRecord> get _filteredRecords {
-    if (_selectedFilter == 'Semua') {
-      return _currentMonth.records;
-    }
-    return _currentMonth.records
-        .where(
-          (r) => r.location == _selectedFilter || r.category == _selectedFilter,
-        )
-        .toList();
+    return _currentMonth.filterRecords(
+      selectedLocation: _selectedLocation,
+      selectedCategory: _selectedCategory,
+      searchQuery: _searchQuery,
+    );
+  }
+
+  double get _totalFilteredWeight {
+    return _filteredRecords.fold(0.0, (sum, r) => sum + r.weightKg);
+  }
+
+  bool get _isFilterActive {
+    return _selectedLocation != InorganicRepository.locationOptions.first ||
+        _selectedCategory != InorganicRepository.categoryOptions.first ||
+        _searchQuery.isNotEmpty;
+  }
+
+  void _resetFilters() {
+    setState(() {
+      _selectedLocation = InorganicRepository.locationOptions.first;
+      _selectedCategory = InorganicRepository.categoryOptions.first;
+      _searchQuery = '';
+      _searchController.clear();
+    });
   }
 
   void _handleRefresh() {
@@ -50,6 +72,12 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
       return value.toStringAsFixed(0);
     }
     return value.toStringAsFixed(decimals).replaceAll('.', ',');
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -194,59 +222,241 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
             values: _currentMonth.dailyWeights,
             labels: _currentMonth.dailyLabels,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
 
-          // Weighing history section
-          Text(
-            'Riwayat Penimbangan · ${_currentMonth.monthLabel}',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+          // --- RIWAYAT MONITORING & FILTER ---
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Riwayat Penimbangan',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                _currentMonth.monthLabel,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
-          // Filter dropdown
-          DropdownButtonFormField<String>(
-            initialValue: _selectedFilter,
+          // Search Bar
+          TextField(
+            controller: _searchController,
             decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.filter_list, size: 20),
-              labelText: 'Filter: lokasi / kategori',
+              hintText: 'Cari lokasi, petugas, atau catatan...',
+              prefixIcon: const Icon(Icons.search, size: 20),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, size: 18),
+                      onPressed: () {
+                        setState(() {
+                          _searchController.clear();
+                          _searchQuery = '';
+                        });
+                      },
+                    )
+                  : null,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 10,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
             ),
-            items: InorganicRepository.filterOptions
-                .map(
-                  (option) => DropdownMenuItem(
-                    value: option,
-                    child: Text(option),
-                  ),
-                )
-                .toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() {
-                  _selectedFilter = value;
-                });
-              }
+            onChanged: (val) {
+              setState(() {
+                _searchQuery = val;
+              });
             },
           ),
           const SizedBox(height: 12),
 
-          if (records.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: Text(
-                  'Tidak ada riwayat untuk filter "$_selectedFilter".',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+          // Filter Dropdowns Row (Lokasi & Kategori)
+          Row(
+            children: [
+              // Filter Lokasi
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  key: const Key('locationFilterDropdown'),
+                  initialValue: _selectedLocation,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Lokasi',
+                    prefixIcon: const Icon(Icons.location_on, size: 18),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ),
+                  ),
+                  items: InorganicRepository.locationOptions
+                      .map(
+                        (opt) => DropdownMenuItem(
+                          value: opt,
+                          child: Text(
+                            opt,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() {
+                        _selectedLocation = val;
+                      });
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+
+              // Filter Kategori
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  key: const Key('categoryFilterDropdown'),
+                  initialValue: _selectedCategory,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Kategori',
+                    prefixIcon: const Icon(Icons.category, size: 18),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ),
+                  ),
+                  items: InorganicRepository.categoryOptions
+                      .map(
+                        (opt) => DropdownMenuItem(
+                          value: opt,
+                          child: Text(
+                            opt,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      setState(() {
+                        _selectedCategory = val;
+                      });
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Filter Chips (Kategori Cepat)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: InorganicRepository.categoryOptions.map((category) {
+                final isSelected = _selectedCategory == category;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: FilterChip(
+                    label: Text(category),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      setState(() {
+                        _selectedCategory =
+                            selected ? category : InorganicRepository.categoryOptions.first;
+                      });
+                    },
+                    visualDensity: VisualDensity.compact,
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Header ringkasan filter (Jumlah data & total berat)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${records.length} riwayat ditemukan',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
+                Text(
+                  'Total: ${_formatDecimal(_totalFilteredWeight)} kg',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Daftar Riwayat / Empty state
+          if (records.isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.find_in_page_outlined,
+                    size: 44,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Riwayat Tidak Ditemukan',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tidak ada data penimbangan anorganik yang sesuai dengan filter lokasi/kategori.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (_isFilterActive) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _resetFilters,
+                      icon: const Icon(Icons.filter_alt_off, size: 16),
+                      label: const Text('Reset Filter'),
+                    ),
+                  ],
+                ],
               ),
             )
           else
@@ -325,9 +535,26 @@ class _WeighingHistoryCard extends StatelessWidget {
   final InorganicRecord record;
   final String formattedWeight;
 
+  Color _getCategoryColor(String category) {
+    switch (category.toLowerCase()) {
+      case 'plastik':
+        return Colors.blue;
+      case 'kertas':
+        return Colors.orange;
+      case 'logam':
+        return Colors.blueGrey;
+      case 'kaca':
+        return Colors.teal;
+      default:
+        return Colors.purple;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final categoryColor = _getCategoryColor(record.category);
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -335,42 +562,143 @@ class _WeighingHistoryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  record.timestampLabel,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.access_time,
+                          size: 14,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          record.timestampLabel,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on,
+                          size: 16,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            record.location,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  formattedWeight,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${record.location} · oleh ${record.officer}',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Divider(height: 1),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Category Chip
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: categoryColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: categoryColor.withValues(alpha: 0.4),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Kategori: ${record.category} · Ketinggian: ${record.heightCm} cm',
+                child: Text(
+                  record.category,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: categoryColor,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ],
-            ),
+              ),
+              Row(
+                children: [
+                  Icon(
+                    Icons.person_outline,
+                    size: 14,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    record.officer,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Icon(
+                    Icons.height,
+                    size: 14,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 2),
+                  Text(
+                    '${record.heightCm} cm',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Text(
-            formattedWeight,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+          if (record.notes != null && record.notes!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Catatan: ${record.notes}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontStyle: FontStyle.italic,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
