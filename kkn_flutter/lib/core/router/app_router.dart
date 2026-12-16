@@ -1,83 +1,102 @@
+
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/akun/presentation/akun_screen.dart';
 import '../../features/anorganik/presentation/anorganik_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
-import '../../features/organik/presentation/organik_detail_screen.dart';
-import '../../features/organik/presentation/organik_screen.dart';
+import '../../features/organik/presentation/organik_detail_screen.dart'
+    as organik_detail;
+import '../../features/organik/presentation/organik_screen.dart'
+    as organik;
 import '../../features/peta/presentation/peta_screen.dart';
 import '../../features/tren/presentation/tren_screen.dart';
 import '../../shell/main_shell.dart';
 import 'routes.dart';
 
-/// Router utama.
-///
-/// - `/login` berada di luar shell (tanpa bottom navigation).
-/// - 5 tab berada di dalam [StatefulShellRoute.indexedStack] sehingga state
-///   tiap tab (scroll, filter, sub-tab) tetap tersimpan saat pindah tab.
-///
-/// TODO(auth): login bersifat opsional. Jika nanti wajib, tambahkan
-/// `redirect:` yang membaca status autentikasi.
 final GoRouter appRouter = GoRouter(
   initialLocation: R.organik,
   routes: [
+    // LOGIN
     GoRoute(
       path: R.login,
       name: 'login',
       builder: (context, state) => const LoginScreen(),
     ),
+
+    // MAIN SHELL
     StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => MainShell(shell: shell),
+      builder: (context, state, shell) {
+        return MainShell(shell: shell);
+      },
       branches: [
-        // Tab 1 - Organik (+ detail titik)
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: R.organik,
-            name: 'organik',
-            builder: (context, state) => const OrganikScreen(),
-            routes: [
-              GoRoute(
-                path: ':deviceCode',
-                name: 'organik-detail',
-                builder: (context, state) => OrganikDetailScreen(
-                  deviceCode: state.pathParameters['deviceCode']!,
+        // TAB 1 - ORGANIK
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: R.organik,
+              name: 'organik',
+              builder: (context, state) {
+                return const organik.OrganikScreen();
+              },
+              routes: [
+                GoRoute(
+                  path: ':deviceCode',
+                  name: 'organik-detail',
+                  builder: (context, state) {
+                    return organik_detail.OrganikDetailScreen(
+                      deviceCode: state.pathParameters['deviceCode']!,
+                    );
+                  },
                 ),
-              ),
-            ],
-          ),
-        ]),
-        // Tab 2 - Anorganik
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: R.anorganik,
-            name: 'anorganik',
-            builder: (context, state) => const AnorganikScreen(),
-          ),
-        ]),
-        // Tab 3 - Peta
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: R.peta,
-            name: 'peta',
-            builder: (context, state) => const PetaScreen(),
-          ),
-        ]),
-        // Tab 4 - Tren (Organik / Anorganik / RT-RW pakai TabBar lokal)
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: R.tren,
-            name: 'tren',
-            builder: (context, state) => const TrenScreen(),
-          ),
-        ]),
-        // Tab 5 - Akun
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: R.akun,
-            name: 'akun',
-            builder: (context, state) => const AkunScreen(),
-          ),
-        ]),
+              ],
+            ),
+          ],
+        ),
+
+        // TAB 2 - ANORGANIK
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: R.anorganik,
+              name: 'anorganik',
+              builder: (context, state) => const AnorganikScreen(),
+            ),
+          ],
+        ),
+
+        // TAB 3 - PETA
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: R.peta,
+              name: 'peta',
+              builder: (context, state) => const PetaScreen(),
+            ),
+          ],
+        ),
+
+        // TAB 4 - TREN
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: R.tren,
+              name: 'tren',
+              builder: (context, state) => const TrenScreen(),
+            ),
+          ],
+        ),
+
+        // TAB 5 - AKUN
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: R.akun,
+              name: 'akun',
+              builder: (context, state) => const AkunScreen(),
+            ),
+          ],
+        ),
       ],
     ),
   ],
