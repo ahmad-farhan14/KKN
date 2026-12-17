@@ -3,12 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/organik_data.dart';
-import 'package:provider/provider.dart';
-
-import '../../../core/widgets/monitoring_feedback.dart';
-import '../../../core/widgets/organic_monitoring_card.dart';
-import '../../../models/organic_model.dart';
-import '../../../providers/monitoring_provider.dart';
 
 class OrganikDetailScreen extends StatefulWidget {
   const OrganikDetailScreen({
@@ -88,119 +82,458 @@ class _OrganikDetailScreenState extends State<OrganikDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<MonitoringProvider>();
-    final device = _findDevice(provider.organicDevices);
+    final selectedDevice = device;
+
+    if (selectedDevice == null) {
+      return Scaffold(
+        backgroundColor: background,
+        appBar: AppBar(
+          backgroundColor: background,
+          title: const Text('Detail Perangkat'),
+        ),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.devices_other,
+                size: 50,
+                color: Colors.grey,
+              ),
+              const SizedBox(height: 12),
+              const Text('Perangkat tidak ditemukan'),
+              const SizedBox(height: 12),
+              Text(widget.deviceCode),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => context.pop(),
+                child: const Text('Kembali'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
+      backgroundColor: background,
       appBar: AppBar(
-        title: Text(deviceCode),
-        actions: [
-          IconButton(
-            tooltip: 'Perbarui data',
-            icon: const Icon(Icons.refresh),
-            onPressed: provider.isLoading ? null : () => provider.fetchAllData(),
+        backgroundColor: background,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          selectedDevice.name,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          _buildDeviceHeader(selectedDevice),
+
+          const SizedBox(height: 16),
+
+          _buildMainStatus(selectedDevice),
+
+          const SizedBox(height: 20),
+
+          const Text(
+            'Rentang Waktu',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Row(
+            children: ['24 jam', '7 hari', '30 hari'].map((period) {
+              final selected = _selectedPeriod == period;
+
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 7),
+                  child: ChoiceChip(
+                    label: Center(child: Text(period)),
+                    selected: selected,
+                    onSelected: (_) {
+                      setState(() {
+                        _selectedPeriod = period;
+                      });
+                    },
+                    selectedColor: const Color(0xFFD9EBD5),
+                    backgroundColor: Colors.white,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+
+          const SizedBox(height: 22),
+
+          _buildChartCard(
+            title: 'Grafik Kapasitas (%)',
+            child: _LineChart(values: _capacityData),
+          ),
+
+          const SizedBox(height: 16),
+
+          _buildChartCard(
+            title: 'Grafik Berat (kg)',
+            child: _BarChart(values: _weightData),
+          ),
+
+          const SizedBox(height: 20),
+
+          const Text(
+            'Lokasi Titik',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          _buildMap(selectedDevice),
+
+          const SizedBox(height: 18),
+
+          OutlinedButton.icon(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Fitur log lengkap belum dihubungkan.',
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.receipt_long),
+            label: const Text('Lihat log lengkap'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: green,
+              side: const BorderSide(color: green),
+              padding: const EdgeInsets.symmetric(vertical: 15),
+            ),
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () => provider.fetchAllData(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (provider.isLoading && provider.organicDevices.isNotEmpty)
-              const LinearProgressIndicator(),
-            if (provider.errorMessage != null) ...[
-              MonitoringErrorCard(
-                message: provider.errorMessage!,
-                onRetry: () => provider.fetchAllData(),
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (provider.isLoading && device == null)
-              const MonitoringLoadingState()
-            else if (device == null)
-              MonitoringEmptyState(
-                message: 'Data untuk $deviceCode belum tersedia.',
-              )
-            else ...[
-              Text(
-                'Pembacaan terbaru',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              OrganicMonitoringCard(device: device),
-              const SizedBox(height: 16),
-              _ExtraDataCard(device: device),
-            ],
-          ],
+    );
+  }
+
+  // HEADER PERANGKAT
+  Widget _buildDeviceHeader(OrganikDevice device) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFFDCE8D7),
         ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF3E7),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.delete_outline,
+              color: green,
+              size: 28,
+            ),
+          ),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  device.deviceCode,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  device.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  device.locationDetail ?? device.sourceLabel,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Colors.grey,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          Icon(
+            Icons.circle,
+            size: 10,
+            color: device.online ? green : Colors.red,
+          ),
+        ],
       ),
     );
   }
 
-  OrganicMonitoring? _findDevice(List<OrganicMonitoring> devices) {
-    for (final device in devices) {
-      if (device.deviceCode == deviceCode) return device;
-    }
-    return null;
-  }
-}
+  // STATUS DAN KAPASITAS
+  Widget _buildMainStatus(OrganikDevice device) {
+    final capacity = device.capacityPercent / 100;
+    final status = device.capacityStatus;
+    final statusColor = _statusColor(status);
 
-class _ExtraDataCard extends StatelessWidget {
-  const _ExtraDataCard({required this.device});
-
-  final OrganicMonitoring device;
-
-  @override
-  Widget build(BuildContext context) {
-    final values = device.extraData;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Sensor tambahan',
-              style: Theme.of(context).textTheme.titleMedium,
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFDCE8D7),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'STATUS KAPASITAS',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.7,
+              color: Colors.grey,
             ),
-            const SizedBox(height: 12),
-            if (values == null || values.isEmpty)
-              const Text('Tidak ada pembacaan sensor tambahan.')
-            else
-              Wrap(
-                spacing: 20,
-                runSpacing: 12,
+          ),
+
+          const SizedBox(height: 20),
+
+          Center(
+            child: SizedBox(
+              width: 155,
+              height: 155,
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  if (values['temp_c'] case final value?)
-                    _SensorValue(label: 'Suhu', value: '$value °C'),
-                  if (values['moisture_pct'] case final value?)
-                    _SensorValue(label: 'Kelembapan', value: '$value%'),
-                  if (values['gas_ppm'] case final value?)
-                    _SensorValue(label: 'Gas', value: '$value ppm'),
+                  SizedBox.expand(
+                    child: CircularProgressIndicator(
+                      value: capacity,
+                      strokeWidth: 15,
+                      backgroundColor: const Color(0xFFE8EDE6),
+                      valueColor: AlwaysStoppedAnimation(
+                        statusColor,
+                      ),
+                    ),
+                  ),
+
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${_formatNumber(device.capacityPercent)}%',
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const Text(
+                        'Kapasitas',
+                        style: TextStyle(
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          Row(
+            children: [
+              Expanded(
+                child: _infoItem(
+                  'Berat',
+                  '${_formatNumber(device.weightKg)} kg',
+                ),
+              ),
+              Expanded(
+                child: _infoItem(
+                  'Ketinggian',
+                  '${_formatNumber(device.heightCm)} cm',
+                ),
+              ),
+            ],
+          ),
+
+          const Divider(height: 26),
+
+          Row(
+            children: [
+              Expanded(
+                child: _infoItem(
+                  'Status',
+                  _formatStatus(status),
+                  valueColor: statusColor,
+                ),
+              ),
+              Expanded(
+                child: _infoItem(
+                  'Sumber',
+                  device.sourceLabel,
+                ),
+              ),
+            ],
+          ),
+
+          const Divider(height: 26),
+
+          Row(
+            children: [
+              Expanded(
+                child: _infoItem(
+                  'Suhu Kompos',
+                  '${_formatNumber(device.compostTemp)} °C',
+                ),
+              ),
+              Expanded(
+                child: _infoItem(
+                  'Suhu Lingkungan',
+                  device.ambientTemp == null
+                      ? '-'
+                      : '${_formatNumber(device.ambientTemp!)} °C',
+                ),
+              ),
+            ],
+          ),
+
+          const Divider(height: 26),
+
+          Row(
+            children: [
+              Expanded(
+                child: _infoItem(
+                  'Kelembapan',
+                  '${_formatNumber(device.moisture)}%',
+                ),
+              ),
+              Expanded(
+                child: _infoItem(
+                  'Gas',
+                  '${device.gasPpm.toStringAsFixed(0)} ppm',
+                ),
+              ),
+            ],
+          ),
+
+          const Divider(height: 26),
+
+          Row(
+            children: [
+              Expanded(
+                child: _infoItem(
+                  'Kipas',
+                  device.fanOn ? 'Aktif' : 'Tidak Aktif',
+                ),
+              ),
+              Expanded(
+                child: _infoItem(
+                  'Pompa',
+                  device.pumpOn ? 'Aktif' : 'Tidak Aktif',
+                ),
+              ),
+            ],
+          ),
+
+          if (device.batchName != null) ...[
+            const Divider(height: 26),
+            _infoItem('Batch Kompos', device.batchName!),
+            const SizedBox(height: 12),
+            _infoItem('Usia Batch', '${device.batchDay} hari'),
           ],
-        ),
+
+          if (device.lastRecordedBy != null) ...[
+            const Divider(height: 26),
+            _infoItem(
+              'Petugas',
+              device.lastRecordedBy!,
+            ),
+          ],
+
+          if (device.notes != null) ...[
+            const SizedBox(height: 12),
+            _infoItem('Catatan', device.notes!),
+          ],
+
+          const SizedBox(height: 14),
+
+          Row(
+            children: [
+              Icon(
+                Icons.circle,
+                size: 9,
+                color: device.online ? green : Colors.red,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                device.online ? 'Perangkat Online' : 'Perangkat Offline',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
-}
 
-class _SensorValue extends StatelessWidget {
-  const _SensorValue({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _infoItem(
+    String title,
+    String value, {
+    Color? valueColor,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: Theme.of(context).textTheme.titleMedium),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.grey,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          value,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            color: valueColor,
+          ),
+        ),
       ],
     );
   }
