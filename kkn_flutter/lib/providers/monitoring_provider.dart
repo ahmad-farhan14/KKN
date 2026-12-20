@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../features/anorganik/data/anorganik_data.dart';
 import '../models/organic_model.dart';
 import '../services/api_service.dart';
 
@@ -10,14 +11,18 @@ class MonitoringProvider with ChangeNotifier {
 
   final ApiService _apiService;
   List<OrganicMonitoring> _organicList = [];
+  List<InorganicRecord> _inorganicList = [];
   bool _isLoading = false;
   bool _disposed = false;
   String? _errorMessage;
+  String? _inorganicErrorMessage;
   Timer? _pollingTimer;
   Future<void>? _activeFetch;
 
   List<OrganicMonitoring> get organicDevices => _organicList;
   List<OrganicMonitoring> get organicList => organicDevices;
+  List<InorganicRecord> get inorganicRecords => _inorganicList;
+
   OrganicMonitoring? get latestOrganic {
     if (_organicList.isEmpty) return null;
     return _organicList.reduce(
@@ -28,6 +33,7 @@ class MonitoringProvider with ChangeNotifier {
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String? get inorganicErrorMessage => _inorganicErrorMessage;
 
   Future<void> fetchAllData({bool silent = false}) {
     final activeFetch = _activeFetch;
@@ -43,6 +49,7 @@ class MonitoringProvider with ChangeNotifier {
     if (!silent) {
       _isLoading = true;
       _errorMessage = null;
+      _inorganicErrorMessage = null;
       _notifyListeners();
     }
 
@@ -57,10 +64,58 @@ class MonitoringProvider with ChangeNotifier {
 
   Future<void> _fetchAllData() async {
     try {
-      _organicList = await _apiService.getOrganicMonitoring();
-      _errorMessage = null;
+      final results = await Future.wait([
+        _apiService.getOrganicMonitoring().then<Object?>(
+              (data) => data,
+              onError: (e) => e,
+            ),
+        _apiService.getInorganicRecords().then<Object?>(
+              (data) => data,
+              onError: (e) => e,
+            ),
+      ]);
+
+      final organicResult = results[0];
+      if (organicResult is List<OrganicMonitoring>) {
+        _organicList = organicResult;
+        _errorMessage = null;
+      } else {
+        _errorMessage =
+            organicResult.toString().replaceFirst('Exception: ', '');
+      }
+
+      final inorganicResult = results[1];
+      if (inorganicResult is List<InorganicRecord>) {
+        _inorganicList = inorganicResult;
+        _inorganicErrorMessage = null;
+      } else {
+        _inorganicErrorMessage =
+            inorganicResult.toString().replaceFirst('Exception: ', '');
+      }
+    } finally {
+      _isLoading = false;
+      _notifyListeners();
+    }
+  }
+
+  /// Fetch khusus data anorganik saat user mengubah filter kategori/tanggal.
+  Future<void> fetchInorganicRecords({
+    String? category,
+    String? startDate,
+    String? endDate,
+  }) async {
+    _isLoading = true;
+    _inorganicErrorMessage = null;
+    _notifyListeners();
+
+    try {
+      _inorganicList = await _apiService.getInorganicRecords(
+        category: category,
+        startDate: startDate,
+        endDate: endDate,
+      );
     } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      _inorganicErrorMessage = e.toString().replaceFirst('Exception: ', '');
     } finally {
       _isLoading = false;
       _notifyListeners();

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../data/anorganik_data.dart';
+import '../../../providers/monitoring_provider.dart';
 import 'widgets/daily_weight_chart.dart';
 
 /// Wireframe: 04 - Monitoring Anorganik.
@@ -21,20 +23,32 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
 
   final TextEditingController _searchController = TextEditingController();
   String _lastUpdatedLabel = 'Baru saja';
+  bool _initialFetchScheduled = false;
+  bool _hasLoadedApiData = false;
 
   InorganicMonthData get _currentMonth =>
       InorganicRepository.months[_selectedMonthIndex];
 
-  List<InorganicRecord> get _filteredRecords {
-    return _currentMonth.filterRecords(
-      selectedLocation: _selectedLocation,
-      selectedCategory: _selectedCategory,
-      searchQuery: _searchQuery,
-    );
+  List<InorganicRecord> _filterRecords(List<InorganicRecord> records) {
+    final query = _searchQuery.trim().toLowerCase();
+    return records.where((record) {
+      final matchesLocation = _selectedLocation == 'Semua Lokasi' ||
+          record.location.toLowerCase() == _selectedLocation.toLowerCase();
+      final matchesCategory = _selectedCategory == 'Semua Kategori' ||
+          record.category.toLowerCase() == _selectedCategory.toLowerCase();
+      final matchesSearch = query.isEmpty ||
+          record.location.toLowerCase().contains(query) ||
+          record.category.toLowerCase().contains(query) ||
+          record.officer.toLowerCase().contains(query) ||
+          record.id.toLowerCase().contains(query) ||
+          (record.notes?.toLowerCase().contains(query) ?? false);
+
+      return matchesLocation && matchesCategory && matchesSearch;
+    }).toList();
   }
 
-  double get _totalFilteredWeight {
-    return _filteredRecords.fold(0.0, (sum, r) => sum + r.weightKg);
+  double _totalFilteredWeight(List<InorganicRecord> records) {
+    return records.fold(0.0, (sum, record) => sum + record.weightKg);
   }
 
   bool get _isFilterActive {
@@ -50,6 +64,7 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
       _searchQuery = '';
       _searchController.clear();
     });
+    _fetchRecords();
   }
 
   void _handleRefresh() {
@@ -59,12 +74,69 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
     setState(() {
       _lastUpdatedLabel = 'Diperbarui $hh:$mm';
     });
+    _fetchRecords();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Data monitoring anorganik diperbarui'),
         duration: Duration(seconds: 2),
       ),
     );
+  }
+
+  DateTime get _selectedMonthDate {
+    final parts = _currentMonth.monthLabel.split(' ');
+    const monthNumbers = {
+      'Jan': 1,
+      'Feb': 2,
+      'Mar': 3,
+      'Apr': 4,
+      'Mei': 5,
+      'Jun': 6,
+      'Jul': 7,
+      'Agu': 8,
+      'Sep': 9,
+      'Okt': 10,
+      'Nov': 11,
+      'Des': 12,
+    };
+    final month = parts.isEmpty ? null : monthNumbers[parts.first];
+    final year = parts.length < 2 ? null : int.tryParse(parts[1]);
+    if (month == null || year == null) {
+      throw FormatException(
+          'Label bulan tidak valid: ${_currentMonth.monthLabel}');
+    }
+    return DateTime(year, month);
+  }
+
+  Future<void> _fetchRecords() async {
+    final provider = Provider.of<MonitoringProvider?>(context, listen: false);
+    if (provider == null) return;
+
+    final month = _selectedMonthDate;
+    final endOfMonth = DateTime(month.year, month.month + 1, 0);
+    String formatDate(DateTime date) =>
+        '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+
+    await provider.fetchInorganicRecords(
+      category: _selectedCategory,
+      startDate: formatDate(month),
+      endDate: formatDate(endOfMonth),
+    );
+    if (mounted) {
+      setState(() => _hasLoadedApiData = true);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialFetchScheduled) return;
+    _initialFetchScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fetchRecords();
+    });
   }
 
   String _formatDecimal(double value, {int decimals = 1}) {
@@ -83,7 +155,17 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final records = _filteredRecords;
+    final provider = context.watch<MonitoringProvider?>();
+    final useFallbackRecords = provider == null ||
+        (!_hasLoadedApiData &&
+            provider.inorganicRecords.isEmpty &&
+            provider.inorganicErrorMessage == null) ||
+        (provider.inorganicRecords.isEmpty &&
+            provider.inorganicErrorMessage != null);
+    final sourceRecords =
+        useFallbackRecords ? _currentMonth.records : provider.inorganicRecords;
+    final records = _filterRecords(sourceRecords);
+    final totalFilteredWeight = _totalFilteredWeight(records);
 
     return Scaffold(
       appBar: AppBar(
@@ -135,6 +217,39 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
           ),
           const SizedBox(height: 12),
 
+          if (provider?.isLoading ?? false) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 12),
+          ],
+          if (provider?.inorganicErrorMessage case final error?) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline, color: theme.colorScheme.error),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Gagal memuat data anorganik: $error',
+                      style:
+                          TextStyle(color: theme.colorScheme.onErrorContainer),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Coba lagi',
+                    onPressed: provider!.isLoading ? null : _handleRefresh,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // Month selector chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -153,6 +268,7 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
                         setState(() {
                           _selectedMonthIndex = index;
                         });
+                        _fetchRecords();
                       },
                     ),
                   );
@@ -355,6 +471,7 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
                       setState(() {
                         _selectedCategory = val;
                       });
+                      _fetchRecords();
                     }
                   },
                 ),
@@ -376,9 +493,11 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
                     selected: isSelected,
                     onSelected: (selected) {
                       setState(() {
-                        _selectedCategory =
-                            selected ? category : InorganicRepository.categoryOptions.first;
+                        _selectedCategory = selected
+                            ? category
+                            : InorganicRepository.categoryOptions.first;
                       });
+                      _fetchRecords();
                     },
                     visualDensity: VisualDensity.compact,
                   ),
@@ -406,7 +525,7 @@ class _AnorganikScreenState extends State<AnorganikScreen> {
                   ),
                 ),
                 Text(
-                  'Total: ${_formatDecimal(_totalFilteredWeight)} kg',
+                  'Total: ${_formatDecimal(totalFilteredWeight)} kg',
                   style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: theme.colorScheme.primary,

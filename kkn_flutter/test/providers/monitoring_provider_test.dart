@@ -8,16 +8,22 @@ import 'package:komposter_pintar/services/api_service.dart';
 
 void main() {
   test('loads organic devices and refreshes them from the API', () async {
+    var organicRequestCount = 0;
     var requestCount = 0;
     final service = ApiService(
-      client: MockClient((_) async {
+      client: MockClient((request) async {
         requestCount++;
+        if (request.url.path.endsWith('/inorganic')) {
+          return http.Response(jsonEncode([]), 200);
+        }
+
+        organicRequestCount++;
         return http.Response(
           jsonEncode({
             'devices': [
               {
                 'device_code': 'TMP-BILIK-02',
-                'weight_kg': requestCount == 1 ? 42.5 : 45.0,
+                'weight_kg': organicRequestCount == 1 ? 42.5 : 45.0,
                 'height_cm': 58.0,
                 'capacity_percent': 72.5,
                 'recorded_at': '2026-12-15T10:00:00Z',
@@ -41,7 +47,8 @@ void main() {
 
     await provider.fetchAllData();
     expect(provider.organicDevices.single.weightKg, 45);
-    expect(requestCount, 2);
+    expect(organicRequestCount, 2);
+    expect(requestCount, 4);
   });
 
   test('exposes API failures and clears loading state', () async {
